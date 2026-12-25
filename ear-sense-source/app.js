@@ -144,15 +144,15 @@ function partials(m,sr,organ){
   return o;
 }
 // one note, faded at both ends and scaled to a peak of 1
-function note(m,sr){
-  const id=S.sound+m;if(cache[id])return cache[id];
-  const o=S.sound==='guitar'?pluck(m,sr):partials(m,sr,S.sound==='organ'),n=o.length,a=sr*(S.sound==='organ'?.04:.012),z=sr*.4;
+const note=(m,sr)=>cache[S.sound+m]||(cache[S.sound+m]=tone(S.sound,m,sr));
+function tone(kind,m,sr){
+  const o=kind==='guitar'?pluck(m,sr):partials(m,sr,kind==='organ'),n=o.length,a=sr*(kind==='organ'?.04:.012),z=sr*.4;
   // thin the lows, which small speakers turn into buzz, and soften the edge
   const hp=Math.exp(-2*Math.PI*170/sr),lp=1-Math.exp(-2*Math.PI*4500/sr);
   for(let i=0,x1=0,y=0,l=0;i<n;i++){const x=o[i];y=hp*(y+x-x1);x1=x;l+=lp*(y-l);o[i]=l}
   let pk=0;for(let i=0;i<n;i++){o[i]*=Math.min(1,i/a,(n-1-i)/z);pk=Math.max(pk,Math.abs(o[i]))}
   for(let i=0;i<n;i++)o[i]/=pk;
-  return cache[id]=o;
+  return o;
 }
 // the whole chord is mixed first and then scaled, so its peak can never clip
 function mix(c,arp,sr){
@@ -173,6 +173,7 @@ function sound(c,arp){
 let warming=0;
 function warm(){
   const me=++warming,s=S.sound;let m=48,turn=0;for(const k in cache)if(!k.startsWith(s))delete cache[k];
+  if(helper()){asked.clear();const sr=ctx.sampleRate,ks=Object.keys(LEN).filter(k=>!fxs[k]);for(;m<78;m++){if(!cache[s+m])order(1,s,m,sr);if(ks.length)order(0,ks.shift(),0,sr)}for(const k of ks)order(0,k,0,sr);return}
   const later=f=>window.requestIdleCallback?requestIdleCallback(f,{timeout:120}):setTimeout(f,16);
   const go=()=>{if(me!==warming||s!==S.sound)return;const k=Object.keys(LEN).find(k=>!fxs[k]);if(k&&(m>=78||turn++%2))forge(k);else if(m<78)note(m++,ctx.sampleRate);else return;later(go)};later(go);
 }
@@ -195,7 +196,7 @@ function duck(to=.35){if(cur){const t=ctx.currentTime,g=cur.g.gain;g.cancelSched
 // the announcer
 const VO=window.VOICES||{},DRY=window.DRY||{},VB={};let vsrc=null,vend=0; // vend: when the words end, on the sound clock; only the echo is left after that
 // decoded before the first touch where the browser can, so the title call never comes late
-function voices(){let c=ctx;try{c=c||new OfflineAudioContext(1,1,48000)}catch(e){return}for(const k of ['title',...Object.keys(VO)])if(VO[k]&&!(k in VB)){VB[k]=null;const b=atob(VO[k]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);c.decodeAudioData(u.buffer,d=>{VB[k]=d},()=>{delete VB[k]})}}
+function voices(){let c=ctx;try{c=c||new OfflineAudioContext(1,1,48000)}catch(e){return}const next=()=>{const k=['title',...Object.keys(VO)].find(k=>VO[k]&&!(k in VB));if(!k)return;VB[k]=null;c.decodeAudioData(bytes(VO[k]).buffer,d=>{VB[k]=d},()=>{delete VB[k]});setTimeout(next,8)};next()}
 function say2(k,late=0){
   if(!S.voice||!ctx||!VB[k])return 0;const t=ctx.currentTime+late,s=ctx.createBufferSource(),g=ctx.createGain();
   if(vsrc){try{vsrc.g.gain.setValueAtTime(vsrc.g.gain.value,ctx.currentTime);vsrc.g.gain.linearRampToValueAtTime(0,ctx.currentTime+.16);vsrc.s.stop(ctx.currentTime+.2)}catch(e){}}
@@ -222,8 +223,10 @@ const LOUD={hit:.24,up:.22,no:.24,go:.2,sel:.2,lock:.18,start:.2,tap:.12,back:.1
 const LEN={hit:.4,no:.6,roar:1.7,rush:.9,chomp:.8,boom2:2.2,up:1.1,go:.8,sel:.5,lock:.3,start:1.9,tap:.07,back:.3,reach:.8,tock:.06,coin:1,glass:.7,slash:.32,win:1.4,reel:.3,stop:.2,lever:.55,kyuin:.26,bell:.9,boom:1.5,siren:.85,laser:.3,jack:1.5,down:.9,
   pachin:.8,triple:.62,zap:.42,power:.6,cash:.75,trill:.5,slam:.6,fever:1.2,combo:.42,spin:.55,crash:.9};
 let early=null;
-function forge(kind){
-    const at=ctx||early||(early=new OfflineAudioContext(1,1,48000)),sr=at.sampleRate;
+const desk=()=>ctx||early||(early=new OfflineAudioContext(1,1,48000));
+function keep(kind,o,sr){const B=desk().createBuffer(1,o.length,sr);B.getChannelData(0).set(o);return fxs[kind]=B}
+const forge=kind=>{const sr=desk().sampleRate;return keep(kind,wave(kind,sr),sr)};
+function wave(kind,sr){
     const len=LEN[kind],n=Math.floor(sr*len),o=new Float32Array(n);let ph=0,p2=0,a=0,b=0,c=0,pk=0;const res=[0,0,0,0,0,0];
     const cl=[2217,3401,4789,6133,7411],gong=[131,197,263,331,412,523,611,744,893,1080],R=Array.from({length:40},()=>Math.random());
     const ping=(t,at,f,d)=>t<at?0:Math.sin(6.2832*f*(t-at))*Math.exp(-(t-at)*d),bang=(t,at,d)=>t<at?0:Math.sin(6.2832*(56*(t-at)+5.2*(1-Math.exp(-(t-at)*26))))*Math.exp(-(t-at)*d),puff=(t,m,w)=>Math.exp(-(((t-m)/w)**2));
@@ -275,9 +278,20 @@ function forge(kind){
       if(kind==='chomp')v=bang(t,0,5)*1.4+hi*Math.exp(-t*55)*1.2+a*Math.exp(-t*12)+[0,.018,.041].reduce((s,at)=>s+[211,347,613,1129,1951].reduce((x,q,j)=>x+ping(t,at,q,11+j*5),0),0)*.12+c*12*Math.exp(-t*5);
       o[i]=v*Math.min(1,i/50,(n-i)/500);pk=Math.max(pk,Math.abs(o[i]));
     }
-    const B=at.createBuffer(1,n,sr),d=B.getChannelData(0);for(let i=0;i<n;i++)d[i]=o[i]/pk*LOUD[kind];
-    return fxs[kind]=B;
+    for(let i=0;i<n;i++)o[i]=o[i]/pk*LOUD[kind];
+    return o;
 }
+// A helper beside the page makes them, so nothing on screen waits. Without one (an old browser, a strict host) the page makes them itself in quiet moments
+let smith=null;const asked=new Set();
+function helper(){
+  if(smith!==null)return smith;
+  try{const u=URL.createObjectURL(new Blob([`const LEN=${JSON.stringify(LEN)},LOUD=${JSON.stringify(LOUD)},hz=${hz};${pluck}${partials}${tone}${wave}onmessage=e=>{const[t,k,m,sr]=e.data,o=t?tone(k,m,sr):wave(k,sr);postMessage([t,k,m,sr,o],[o.buffer])}`],{type:'text/javascript'}));
+    smith=new Worker(u);smith.onmessage=e=>{const[t,k,m,sr,o]=e.data;if(!t){if(!fxs[k])keep(k,o,sr)}else if(k===S.sound&&sr===ctx.sampleRate&&!cache[k+m])cache[k+m]=o};
+    smith.onerror=()=>{smith=false;asked.clear();if(ctx)warm()}}
+  catch(e){smith=false}
+  return smith;
+}
+function order(t,k,m,sr){const id=[t,k,m,sr].join();if(asked.has(id))return;asked.add(id);smith.postMessage([t,k,m,sr])}
 const MUST=['hit','up','no','go','sel','start','tap','back','lock'];
 function sfx(kind,late=0,rate=1,vol=1){
   if(!S.fx||!ctx||!fxs[kind]&&!MUST.includes(kind))return;const s=ctx.createBufferSource();s.buffer=fxs[kind]||forge(kind);s.playbackRate.value=rate;
@@ -587,10 +601,17 @@ function flames(){
   $('flames').innerHTML=F.slice(1).map((f,i)=>`<div class="${S.best>=i*5+5?'got':''}" title="${f[0]}"><svg viewBox="0 0 44 52"><path d="M22 2c3 11 17 16 17 31a17 17 0 0 1-34 0c0-8 4-12 7-18 2 4 4 5 6 5 3-5 4-11 4-18z" fill="${i===6?'url(#rb)':f[1]}" stroke="#000" stroke-width="3" paint-order="stroke"/><path d="M22 22c2 6 9 8 9 15a9 9 0 0 1-18 0c0-6 7-8 9-15z" fill="${f[2]}"/><path d="M22 34c1 3 4 4 4 7a4 4 0 0 1-8 0c0-3 3-4 4-7z" fill="${f[3]}"/>${i===6?'<linearGradient id="rb" x2="0" y2="1"><stop stop-color="#ff3d5a"/><stop offset=".35" stop-color="#b04dff"/><stop offset=".65" stop-color="#2f9bff"/><stop offset="1" stop-color="#2fe08a"/></linearGradient>':''}</svg>${i*5+5}</div>`).join('');
 }
 const NUM='壱弐参四五六七八九';
+let roster='';
+const halo=document.createElement('span');halo.className='halo';halo.setAttribute('aria-hidden','true');
+document.fonts.ready.then(()=>ring());
+function ring(){const e=$('roster').querySelector('[aria-pressed=true]');if(!e||!e.offsetWidth)return;halo.remove();for(const [k,v] of [['left',e.offsetLeft],['top',e.offsetTop],['width',e.offsetWidth],['height',e.offsetHeight]])halo.style[k]=v+'px';e.after(halo)}
 function menu(){
-  const tile=(l,i)=>{const o=isOpen(i),k=rank(bestOf(i));return `<button data-l="${i}" class="${o?k>=0?'m'+k:'':'lock'}" tabindex="${i===sel?0:-1}" aria-pressed="${i===sel}" aria-label="Level ${i+1}: ${l.name}, ${l.how}${o?'':', locked'}"><span class="row1">${i+1}${o?medal(k):'<svg viewBox="0 0 24 26"><path d="M7 12V8a5 5 0 0 1 10 0v4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M4 11h16v12H4z" fill="currentColor"/></svg>'}</span><i style="--fs:${[0,60,54,46,38,33,28,25,22][l.tag.length]||20}px">${l.tag}</i><span>${l.how}</span></button>`};
-  $('roster').innerHTML=CH.map(([ch],c)=>{const x=LV.map((l,i)=>[l,i]).filter(y=>y[0].ch===ch);
-    return `<section class="ch${c}"><div class="chead"><span class="jp" aria-hidden="true">${NUM[c]}</span><h3 class="sr">${ch}</h3>${logo('c'+c)}<span>${x.filter(y=>bestOf(y[1])>=15).length} of ${x.length}</span></div><div class="tiles">${x.map(y=>tile(...y)).join('')}</div></section>`}).join('');
+  const tile=(l,i)=>{const o=isOpen(i),k=rank(bestOf(i));return `<button data-l="${i}" class="${o?k>=0?'m'+k:'':'lock'}" tabindex="-1" aria-pressed="false" aria-label="Level ${i+1}: ${l.name}, ${l.how}${o?'':', locked'}"><span class="row1">${i+1}${o?medal(k):'<svg viewBox="0 0 24 26"><path d="M7 12V8a5 5 0 0 1 10 0v4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M4 11h16v12H4z" fill="currentColor"/></svg>'}</span><i style="--fs:${[0,60,54,46,38,33,28,25,22][l.tag.length]||20}px">${l.tag}</i><span>${l.how}</span></button>`};
+  const cols=Math.max(1,Math.floor(((Math.min(720,innerWidth)-36)+0)/108)),html=CH.map(([ch],c)=>{const x=LV.map((l,i)=>[l,i]).filter(y=>y[0].ch===ch);
+    return `<section class="ch${c}" style="--tall:${88+118*Math.ceil(x.length/cols)}px"><div class="chead"><span class="jp" aria-hidden="true">${NUM[c]}</span><h3 class="sr">${ch}</h3>${logo('c'+c)}<span>${x.filter(y=>bestOf(y[1])>=15).length} of ${x.length}</span></div><div class="tiles">${x.map(y=>tile(...y)).join('')}</div></section>`}).join('');
+  if(html!==roster){roster=html;$('roster').innerHTML=html}
+  for(const e of $('roster').querySelectorAll('[aria-pressed=true],.slam,.deny')){e.classList.remove('slam','deny');e.setAttribute('aria-pressed','false');e.tabIndex=-1;void e.offsetWidth}
+  {const e=$('roster').querySelector(`[data-l="${sel}"]`);e.setAttribute('aria-pressed','true');e.tabIndex=0;ring()}
   const l=LV[sel],b=bestOf(sel),o=isOpen(sel),n=l.on.length;
   $('info').className='win ch'+l.c;$('info').innerHTML=`<p><b class="cn">${sel+1}. ${l.name}</b>${n>6?n+' chord types':l.on.map(i=>T[i].name).join(', ')}, ${l.inv?'root position and '+(l.invs.length>1?'all inversions':l.how):'root position only'}.${b?` Best ${b}.`:''}</p><ul>${MED.map((m,k)=>`<li>${medal(b>=m[0]?k:-1)}${m[0]}</li>`).join('')}</ul>`;
   $('fight').disabled=!o;$('fight').textContent=o?'Start level':`Bronze in level ${sel} first`;$('fight').style.fontSize=o?'':'19px';
@@ -708,9 +729,9 @@ for(const b of document.querySelectorAll('[data-go]'))b.addEventListener('click'
 for(const e of document.querySelectorAll('svg[data-w]')){const w=AR[e.dataset.w];e.setAttribute('viewBox',`0 0 ${Math.round(w*1000)} 1000`)}
 $('back').addEventListener('click',()=>{sfx('back');if(lvl!==null)sel=bestOf(lvl)>=MED[0][0]?nextUp():lvl;up(lvl===null?'practice':'levels')});
 for(const e of ['popstate','hashchange'])addEventListener(e,()=>{if(location.hash!==viewed)view()});
-addEventListener('resize',()=>{if(!herd()&&!calm)getDragon();if(playing)gauge(false);more();wake()});
+addEventListener('resize',()=>{ring();if(!herd()&&!calm)getDragon();if(playing)gauge(false);more();wake()});
 document.addEventListener('pointerdown',()=>{if(!ctx||ctx.state!=='running'){audio();setTimeout(music,120)}},true); // browsers allow sound after the first touch
 document.addEventListener('visibilitychange',()=>{if(ctx){if(document.hidden)ctx.suspend();else ctx.resume()}if(document.hidden&&beast)beast.stop();if(!document.hidden)return wake();if(autoF&&autoF.card)skip();else if(playing&&$('result').hidden&&(lvl!==null||q&&!done)){const m=walkout();idle();if(m)say(m)}}); // a question never times out in the background
 sel=nextUp();
-requestAnimationFrame(()=>setTimeout(()=>{boot();wake();setTimeout(voices,500);['start','boom2','jack','lever','kyuin','stop','sel','roar','rush','chomp'].forEach((k,i)=>setTimeout(()=>{try{fxs[k]||forge(k)}catch(e){}},150+i*60));setTimeout(()=>{getSong();getDragon()},900)})); // the page first, the fireworks after
+requestAnimationFrame(()=>setTimeout(()=>{boot();wake();setTimeout(voices,500);['start','boom2','jack','lever','kyuin','stop','sel','roar','rush','chomp'].forEach((k,i)=>{try{if(helper())order(0,k,0,desk().sampleRate);else setTimeout(()=>{try{fxs[k]||forge(k)}catch(e){}},150+i*60)}catch(e){}});setTimeout(()=>{getSong();getDragon()},900)})); // the page first, the fireworks after
 view();

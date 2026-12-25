@@ -10,7 +10,7 @@ ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));B=ROOT+'/fonts/
 def ff(n,pat,st,w):
     f=glob.glob(B+pat)[0];return '@font-face{font-family:"%s";font-style:%s;font-weight:%s;src:url(data:font/woff2;base64,%s)}'%(n,st,w,base64.b64encode(open(f,'rb').read()).decode())
 FONTS=ff('Kanit','kanit-latin-900-italic.woff2','italic',900)+ff('Barlow Semi Condensed','barlow-semi-condensed-latin-500-normal.woff2','normal',500)+ff('Barlow Semi Condensed','barlow-semi-condensed-latin-700-normal.woff2','normal',700)
-EXPOSE='window.X={build,q:()=>q,C:()=>C,S,LV,FX,T,ids,view,go,begin,done:()=>done,setScale:v=>{scale=v;slow=-1e9},draw,clear:()=>clearTimeout(autoT),streak,shader:()=>back?"ok":"NO GL "+FX.why,run:n=>{targets();if(!FX.box||FX.dirty)measure();FX.pow=tier()&&FX.box.play?.1+tier()*.13:0;for(let i=0;i<n;i++)simulate(1/60,clk()+i/60);FX.by=FX.box.by;skyN=0;draw()},freeze:()=>{loop=()=>{raf=0}}};'
+EXPOSE='window.X={build,q:()=>q,C:()=>C,S,LV,FX,T,ids,view,go,begin,done:()=>done,setScale:v=>{scale=v;lad=9},draw,clear:()=>clearTimeout(autoT),streak,shader:()=>back?"ok":"NO GL "+FX.why,run:n=>{targets();if(!FX.box||FX.dirty)measure();FX.pow=tier()&&FX.box.play?.1+tier()*.13:0;for(let i=0;i<n;i++)simulate(1/60,clk()+i/60);FX.by=FX.box.by;skyN=0;draw()},freeze:()=>{loop=()=>{raf=0}}};'
 def serve(html,late=True):
     """Answers for the fake site http://x.test: the page, and the song and dragon files (late=False leaves those out)"""
     def f(r):
@@ -27,7 +27,7 @@ def run(W,H,fn,out,cols=5,src=ROOT+'/index.html',gl=True):
         b=p.chromium.launch(args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'] if gl else ['--disable-gpu','--disable-3d-apis']);g=b.new_page(viewport={'width':W,'height':H})
         g.on('pageerror',lambda e:print('PAGE ERROR',e));g.on('console',lambda m:print('CONSOLE',m.text[:300]) if m.type=='error' and 'net::' not in m.text else 0)
         g.route('**/*',serve(html))
-        g.goto('http://x.test/',wait_until='domcontentloaded');g.wait_for_timeout(1500);g.evaluate('X.setScale(1)')
+        g.goto('http://x.test/',wait_until='domcontentloaded');g.wait_for_timeout(1500);gl and g.wait_for_function('X.shader()==="ok"&&X.FX.up',timeout=60000);g.evaluate('X.setScale(1)')
         L=[]
         def sh(ms=0):
             g.wait_for_timeout(ms);f=tempfile.mktemp(suffix='.png');g.screenshot(path=f);L.append(Image.open(f).convert('RGB').copy());os.remove(f)
