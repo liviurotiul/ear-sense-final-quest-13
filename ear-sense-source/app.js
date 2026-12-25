@@ -615,10 +615,6 @@ function settings(){
   soundset();
   const n=S.on.length;$('start').disabled=n<2;$('start').textContent=n<2?'Pick two or more':`Start, ${n} chords`;
 }
-function flames(){
-  $('best').textContent=S.best?`Best streak: ${S.best}${S.best<35?'. The last flame is at 35.':'. You have every flame!'}`:'Get 5 in a row to light the first one.';
-  $('flames').innerHTML=F.slice(1).map((f,i)=>`<div class="${S.best>=i*5+5?'got':''}" title="${f[0]}"><svg viewBox="0 0 44 52"><path d="M22 2c3 11 17 16 17 31a17 17 0 0 1-34 0c0-8 4-12 7-18 2 4 4 5 6 5 3-5 4-11 4-18z" fill="${i===6?'url(#rb)':f[1]}" stroke="#000" stroke-width="3" paint-order="stroke"/><path d="M22 22c2 6 9 8 9 15a9 9 0 0 1-18 0c0-6 7-8 9-15z" fill="${f[2]}"/><path d="M22 34c1 3 4 4 4 7a4 4 0 0 1-8 0c0-3 3-4 4-7z" fill="${f[3]}"/>${i===6?'<linearGradient id="rb" x2="0" y2="1"><stop stop-color="#ff3d5a"/><stop offset=".35" stop-color="#b04dff"/><stop offset=".65" stop-color="#2f9bff"/><stop offset="1" stop-color="#2fe08a"/></linearGradient>':''}</svg>${i*5+5}</div>`).join('');
-}
 const NUM='壱弐参四五六七八九';
 let roster='';
 const halo=document.createElement('span');halo.className='halo';halo.setAttribute('aria-hidden','true');
@@ -637,7 +633,7 @@ function menu(){
   const got=[2,1,0].map(k=>[k,LV.filter((l,i)=>rank(bestOf(i))===k).length]).filter(x=>x[1]);
   $('tally').innerHTML=got.map(([k,n])=>`<span aria-label="${n} ${MED[k][1]}">${medal(k)}${n}</span>`).join('');
 }
-function options(){flames();score();soundset()}
+function options(){score();soundset()}
 let picks=0;
 function picked(){ // choosing a level hits like a move
   const e=$('roster').querySelector(`[data-l="${sel}"]`),o=isOpen(sel),b=e.getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2,cs=getComputedStyle(e),[c1,c2]=['--a2','--a3'].map(k=>rgb(cs.getPropertyValue(k).trim()));

@@ -141,9 +141,6 @@ h3 .jp{font-size:21px;color:#fff;background:#cf2418;padding:5px 5px 6px;border-r
 #vs .nm2{--s:0}#vs .nm2{animation-name:in3}@keyframes in3{0%,18%{transform:translateX(-120%)}32%{transform:none}82%{transform:none;opacity:1}94%,100%{transform:translateX(120%);opacity:0}}
 #wipe{position:fixed;inset:-5% -60%;z-index:19;pointer-events:none;background:linear-gradient(100deg,#0000 0 6%,#ff3a2a 6% 14%,#ffe08a 14% 17%,#0a0418 17% 83%,#ffe08a 83% 86%,#37b9ff 86% 94%,#0000 94%);animation:wipe .42s cubic-bezier(.5,0,.5,1) both}
 @keyframes wipe{from{transform:translateX(-115%)}to{transform:translateX(115%)}}
-#flames{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font:var(--pop);font-size:16px;margin-top:10px;text-shadow:0 2px 3px #000}
-#flames div{opacity:.32}#flames .got{opacity:1}
-#flames svg{display:block;width:100%;max-width:42px;margin:0 auto 4px;overflow:visible}
 .dock{position:sticky;bottom:0;padding-block:8px max(16px,env(safe-area-inset-bottom,0px));z-index:2;background:linear-gradient(#06020700,#060207 26px)}
 #info{display:flex;gap:12px;align-items:center;margin-bottom:12px;min-height:72px;padding:8px 12px}
 #info b{display:block;font:var(--pop);font-size:21px;line-height:1.1;color:#fff}
@@ -166,7 +163,6 @@ h3 .jp{font-size:21px;color:#fff;background:#cf2418;padding:5px 5px 6px;border-r
   <main class="in pad">
     <div class="bar1"><button class="bk" data-go="title" aria-label="Back to the main menu"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M15 4l-8 8 8 8"/></svg></button><h2>Options</h2><span class="jp" aria-hidden="true">設定</span></div>
     <div class="head"><h3><span class="cr" data-t="Sound">Sound</span></h3></div><div class="seg soundset"></div><div class="fxset"></div>
-    <div class="head"><h3><span class="cr" data-t="Your flames">Your flames</span></h3></div><p id="best" class="plain"></p><div id="flames"></div>
     <div class="head"><h3><span class="cr" data-t="Score">Score</span></h3><button id="reset">Reset</button></div><p id="total" class="plain"></p>
     <div class="head"><h3><span class="cr" data-t="Progress">Progress</span></h3></div><div class="seg"><button id="export">Save to file</button><button id="import">Load file</button></div><input type="file" id="file" accept=".json,application/json" hidden><p id="moved" class="plain" role="status">Carry your medals to another phone or browser.</p>
   </main>

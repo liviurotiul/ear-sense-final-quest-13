@@ -388,9 +388,6 @@ h3 .jp{font-size:21px;color:#fff;background:#cf2418;padding:5px 5px 6px;border-r
 #vs .nm2{--s:0}#vs .nm2{animation-name:in3}@keyframes in3{0%,18%{transform:translateX(-120%)}32%{transform:none}82%{transform:none;opacity:1}94%,100%{transform:translateX(120%);opacity:0}}
 #wipe{position:fixed;inset:-5% -60%;z-index:19;pointer-events:none;background:linear-gradient(100deg,#0000 0 6%,#ff3a2a 6% 14%,#ffe08a 14% 17%,#0a0418 17% 83%,#ffe08a 83% 86%,#37b9ff 86% 94%,#0000 94%);animation:wipe .42s cubic-bezier(.5,0,.5,1) both}
 @keyframes wipe{from{transform:translateX(-115%)}to{transform:translateX(115%)}}
-#flames{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font:var(--pop);font-size:16px;margin-top:10px;text-shadow:0 2px 3px #000}
-#flames div{opacity:.32}#flames .got{opacity:1}
-#flames svg{display:block;width:100%;max-width:42px;margin:0 auto 4px;overflow:visible}
 .dock{position:sticky;bottom:0;padding-block:8px max(16px,env(safe-area-inset-bottom,0px));z-index:2;background:linear-gradient(#06020700,#060207 26px)}
 #info{display:flex;gap:12px;align-items:center;margin-bottom:12px;min-height:72px;padding:8px 12px}
 #info b{display:block;font:var(--pop);font-size:21px;line-height:1.1;color:#fff}
@@ -413,7 +410,6 @@ h3 .jp{font-size:21px;color:#fff;background:#cf2418;padding:5px 5px 6px;border-r
   <main class="in pad">
     <div class="bar1"><button class="bk" data-go="title" aria-label="Back to the main menu"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M15 4l-8 8 8 8"/></svg></button><h2>Options</h2><span class="jp" aria-hidden="true">設定</span></div>
     <div class="head"><h3><span class="cr" data-t="Sound">Sound</span></h3></div><div class="seg soundset"></div><div class="fxset"></div>
-    <div class="head"><h3><span class="cr" data-t="Your flames">Your flames</span></h3></div><p id="best" class="plain"></p><div id="flames"></div>
     <div class="head"><h3><span class="cr" data-t="Score">Score</span></h3><button id="reset">Reset</button></div><p id="total" class="plain"></p>
     <div class="head"><h3><span class="cr" data-t="Progress">Progress</span></h3></div><div class="seg"><button id="export">Save to file</button><button id="import">Load file</button></div><input type="file" id="file" accept=".json,application/json" hidden><p id="moved" class="plain" role="status">Carry your medals to another phone or browser.</p>
   </main>
@@ -1714,10 +1710,6 @@ function settings(){
   soundset();
   const n=S.on.length;$('start').disabled=n<2;$('start').textContent=n<2?'Pick two or more':`Start, ${n} chords`;
 }
-function flames(){
-  $('best').textContent=S.best?`Best streak: ${S.best}${S.best<35?'. The last flame is at 35.':'. You have every flame!'}`:'Get 5 in a row to light the first one.';
-  $('flames').innerHTML=F.slice(1).map((f,i)=>`<div class="${S.best>=i*5+5?'got':''}" title="${f[0]}"><svg viewBox="0 0 44 52"><path d="M22 2c3 11 17 16 17 31a17 17 0 0 1-34 0c0-8 4-12 7-18 2 4 4 5 6 5 3-5 4-11 4-18z" fill="${i===6?'url(#rb)':f[1]}" stroke="#000" stroke-width="3" paint-order="stroke"/><path d="M22 22c2 6 9 8 9 15a9 9 0 0 1-18 0c0-6 7-8 9-15z" fill="${f[2]}"/><path d="M22 34c1 3 4 4 4 7a4 4 0 0 1-8 0c0-3 3-4 4-7z" fill="${f[3]}"/>${i===6?'<linearGradient id="rb" x2="0" y2="1"><stop stop-color="#ff3d5a"/><stop offset=".35" stop-color="#b04dff"/><stop offset=".65" stop-color="#2f9bff"/><stop offset="1" stop-color="#2fe08a"/></linearGradient>':''}</svg>${i*5+5}</div>`).join('');
-}
 const NUM='壱弐参四五六七八九';
 let roster='';
 const halo=document.createElement('span');halo.className='halo';halo.setAttribute('aria-hidden','true');
@@ -1736,7 +1728,7 @@ function menu(){
   const got=[2,1,0].map(k=>[k,LV.filter((l,i)=>rank(bestOf(i))===k).length]).filter(x=>x[1]);
   $('tally').innerHTML=got.map(([k,n])=>`<span aria-label="${n} ${MED[k][1]}">${medal(k)}${n}</span>`).join('');
 }
-function options(){flames();score();soundset()}
+function options(){score();soundset()}
 let picks=0;
 function picked(){ // choosing a level hits like a move
   const e=$('roster').querySelector(`[data-l="${sel}"]`),o=isOpen(sel),b=e.getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2,cs=getComputedStyle(e),[c1,c2]=['--a2','--a3'].map(k=>rgb(cs.getPropertyValue(k).trim()));
