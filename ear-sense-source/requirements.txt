@@ -1,0 +1,8 @@
+fonttools
+brotli
+shapely
+numpy
+pillow
+playwright
+soundfile
+scipy

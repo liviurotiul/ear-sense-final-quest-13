@@ -1,0 +1,48 @@
+{
+ "bpm": 135,
+ "pre": 0.5,
+ "loop": 56.888888888888886,
+ "key": "C minor / Eb major, B section G major",
+ "chart": {
+  "A": [
+   "Abmaj9",
+   "Bb13",
+   "Gm7",
+   "C7#5b9",
+   "Fm9",
+   "Bb9sus Bb13b9",
+   "Eb69",
+   "Dm7b5 G7#5b9"
+  ],
+  "A'": [
+   "Abmaj9",
+   "Bb13",
+   "Gm7",
+   "C7#5b9 Gb13",
+   "Fm9",
+   "Abm9 Db13",
+   "Ebmaj9",
+   "Am9 D13"
+  ],
+  "B": [
+   "Cmaj9",
+   "B7#5#9",
+   "Em9",
+   "Dm9 G13",
+   "Cmaj9",
+   "Cm9 F13",
+   "Bm11 E7b9",
+   "Am9 D7#5b9"
+  ],
+  "C": [
+   "Gm9",
+   "C7#5b9",
+   "Fm9",
+   "Bbm9 Eb13",
+   "Abmaj9",
+   "Abm9 Db13",
+   "Cm9 F13",
+   "Dm7b5 G7#5b9"
+  ]
+ }
+}

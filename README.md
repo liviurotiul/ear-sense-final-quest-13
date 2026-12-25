@@ -1,0 +1,34 @@
+# Ear Sense Final Quest 13
+
+An ear trainer that thinks it is a Japanese arcade fighting game.
+
+**Play it: https://liviurotiul.github.io/ear-sense-final-quest-13/**
+
+![Title, level list and play screens](docs/screens.jpg)
+
+## What it is
+
+The game plays a chord and you have 3 seconds to name it. Around that simple exercise there are flames, slot machine sounds, a shouting announcer and a neon dragon that eats the screen when you slip.
+
+- 70 levels in 9 chapters, from major and minor up to sevenths, ninths, slash chords and inversions
+- Bronze, silver and gold medals for 15, 20 and 25 right answers in a row
+- A new flame colour every 5 in a row, up to 35
+- Free practice with any mix of 32 chord types, with or without the time limit
+- Piano, guitar and organ sounds
+
+## What it is for
+
+Learning to recognise chords by ear, quickly and without thinking about it. That takes a lot of short repetitions, and those are easier to keep up when every right answer feels like hitting a jackpot. Levels grow in very small steps, with separate ones for root position and inversions, so there is always something just within reach.
+
+## Install it on a phone
+
+1. Open the link above in Chrome on Android.
+2. Open the menu and choose **Add to Home screen**, then **Install**.
+
+It then runs fullscreen and works offline. On an iPhone, use **Share**, then **Add to Home Screen** in Safari.
+
+Medals are kept on the device. **Options > Progress** saves them to a file and loads them on another one.
+
+## About
+
+Vibe-coded over Christmas.
