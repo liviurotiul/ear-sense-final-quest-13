@@ -1,7 +1,7 @@
 """Checks for the dragon, the announcer's manners, the song, questions left behind and saved progress.
 python extras.py [part ...]   parts: voices hold holdfree dodge shouts quiet broken move play bite song offline loop pause. Needs the packed site in the folder above (pack.py)."""
 import functools,http.server,json,os,sys,threading
-from shot import load,serve,ROOT,TMP
+from shot import levels,load,serve,ROOT,TMP
 from playwright.sync_api import sync_playwright
 sys.stdout.reconfigure(encoding='utf-8');PART=sys.argv[1:];on=lambda n:not PART or n in PART
 def ck(n,ok,x=''):print('ok  ' if ok else 'FAIL',n,x,flush=True)
@@ -56,16 +56,16 @@ with sync_playwright() as p:
     if on('shouts'): # words are never cut by the next line
         CUT="()=>{window.CUT=[];const st=AudioBufferSourceNode.prototype.stop;AudioBufferSourceNode.prototype.stop=function(t){CUT.push([this.buffer,(this.context.currentTime-(this.t0??1e9))]);return st.apply(this,arguments)}}"
         g=page();g.wait_for_function('X.VB.title&&X.VB.play1');g.evaluate(CUT);g.evaluate('SAID.length=0');g.wait_for_timeout(300);cuts=lambda:g.evaluate("CUT.map(c=>[Object.keys(X.VB).find(k=>X.VB[k]===c[0]),c[1]]).filter(c=>c[0]&&c[1]<DRY[c[0]]-.02)")
-        g.click('[data-go=levels]');g.wait_for_selector('#menu:not([hidden])');g.click('[data-l="0"]');g.wait_for_timeout(200);ck('the title call finishes over Play',cuts()==[],cuts())
+        levels(g);g.click('[data-l="0"]');g.wait_for_timeout(200);ck('the title call finishes over Play',cuts()==[],cuts())
         g.wait_for_timeout(3600);g.click('[data-l="0"]');g.wait_for_timeout(400);k=len(voices(g));g.click('#fight');asks(g);ck('picking, starting: nobody interrupted',cuts()==[],[voices(g),cuts()]);
         g.evaluate('X.C().streak=17');g.evaluate(WRONG);g.wait_for_selector('#result:not([hidden])',timeout=5000);g.wait_for_timeout(1700);k=len(voices(g));g.click('[data-r=again]');asks(g);ck('Again: win line finishes or READY is called',cuts()==[] or voices(g)[k:]==['ready'],[voices(g),cuts()])
     if on('quiet'): # the dragon's sounds stop with it; Enter twice skips; song starts softly
         LIVE="()=>SAID.filter(s=>[X.fxs.chomp,X.fxs.roar,X.fxs.boom2].includes(s[4])).length"
         g=page(True);g.wait_for_timeout(1500);g.evaluate("()=>{window.STOP=[];const st=AudioBufferSourceNode.prototype.stop;AudioBufferSourceNode.prototype.stop=function(t){STOP.push(this.buffer);return st.apply(this,arguments)}}")
-        g.focus('[data-go=levels]');n=len(voices(g));g.keyboard.press('Enter');g.wait_for_timeout(300);g.keyboard.press('Enter');g.wait_for_timeout(500);ck('Enter again skips ahead',g.is_visible('#menu'));ck('pending roar and bite are called off',g.evaluate("STOP.includes(X.fxs.chomp)&&STOP.includes(X.fxs.roar)"));ck('one shout at most',len(voices(g))-n<=1)
+        g.focus('[data-go=mode]');n=len(voices(g));g.keyboard.press('Enter');g.wait_for_timeout(300);g.keyboard.press('Enter');g.wait_for_timeout(500);ck('Enter again skips ahead',g.is_visible('#split'));ck('pending roar and bite are called off',g.evaluate("STOP.includes(X.fxs.chomp)&&STOP.includes(X.fxs.roar)"));ck('one shout at most',len(voices(g))-n<=1)
         ck('title explosion and jackpot are heard',g.evaluate("SAID.some(s=>s[4]===X.fxs.boom2)&&SAID.some(s=>s[4]===X.fxs.jack)"))
     if on('broken'): # no picture decoder: the game goes on without a dragon
-        g=b.new_context(viewport={'width':390,'height':760}).new_page();g.on('pageerror',lambda e:E.append(str(e)));g.add_init_script('delete window.createImageBitmap');g.route('**/*',serve(src));g.goto('http://x.test/');g.wait_for_function('X.herd()');g.click('#title',position={'x':20,'y':20});g.wait_for_timeout(300);g.click('[data-go=levels]');g.wait_for_timeout(700);ck('Play works without a decoder',g.is_visible('#menu'));g.evaluate('X.begin(0,true)');asks(g);g.evaluate(WRONG);g.wait_for_timeout(2400);ck('and so does a miss',g.evaluate('!X.done()'))
+        g=b.new_context(viewport={'width':390,'height':760}).new_page();g.on('pageerror',lambda e:E.append(str(e)));g.add_init_script('delete window.createImageBitmap');g.route('**/*',serve(src));g.goto('http://x.test/');g.wait_for_function('X.herd()');g.click('#title',position={'x':20,'y':20});g.wait_for_timeout(300);g.click('[data-go=mode]');g.wait_for_timeout(700);ck('Play works without a decoder',g.is_visible('#split'));g.evaluate('X.begin(0,true)');asks(g);g.evaluate(WRONG);g.wait_for_timeout(2400);ck('and so does a miss',g.evaluate('!X.done()'))
     if on('move'): # progress to a file and back
         g=page(save='{"lv":{"a1":25,"a6":16},"best":27,"n":50,"r":40}');g.click('[data-go=options]');g.wait_for_timeout(700)
         with g.expect_download() as d:g.click('#export')
@@ -77,12 +77,12 @@ with sync_playwright() as p:
         os.remove(f);g.locator('#export').scroll_into_view_if_needed();g.screenshot(path=TMP+'move.png')
     if on('play'): # Play: the list appears behind closed jaws; a tap hurries it
         for w,h in((390,760),(844,390)):
-            g=page(True,w,h);g.wait_for_timeout(800);g.evaluate("()=>{window.P=[];const t0=performance.now(),i=setInterval(()=>{P.push([performance.now()-t0,!!document.querySelector('#dragon'),X.FX.veil===true,!document.querySelector('#menu').hidden])},8);setTimeout(()=>clearInterval(i),5000);document.querySelector('[data-go=levels]').click()}")
+            g=page(True,w,h);g.wait_for_timeout(800);g.evaluate("()=>{window.P=[];const t0=performance.now(),i=setInterval(()=>{P.push([performance.now()-t0,!!document.querySelector('#dragon'),X.FX.veil===true,!document.querySelector('#split').hidden])},8);setTimeout(()=>clearInterval(i),5000);document.querySelector('[data-go=mode]').click()}")
             g.wait_for_timeout(3800);P=g.evaluate('P');sw=next(x for x in P if x[3]);end=[x for x in P if x[1]][-1]
             ck(f'{w}x{h} the list opens while the jaws are shut',sw[2],f'after {sw[0]:.0f} ms, dragon gone after {end[0]:.0f} ms');ck('dragon cleaned up',g.evaluate("!document.querySelector('#dragon')&&!X.beast()&&!X.FX.veil"))
-        g=page(True);g.wait_for_timeout(800);g.click('[data-go=levels]');g.wait_for_timeout(300);g.mouse.click(200,300);g.wait_for_timeout(260);ck('a tap skips ahead',g.is_visible('#menu'));g.wait_for_timeout(900);ck('and it ends',g.evaluate("!document.querySelector('#dragon')"))
-        g=page(True);g.wait_for_timeout(800);g.click('[data-go=levels]');g.wait_for_timeout(200);g.evaluate(HIDE,True);g.wait_for_timeout(200);ck('leaving the app mid-dragon still opens the list',g.is_visible('#menu') and g.evaluate("!document.querySelector('#dragon')"))
-        g=page(False);g.click('[data-go=levels]');g.wait_for_timeout(700);ck('works without the dragon file',g.is_visible('#menu'))
+        g=page(True);g.wait_for_timeout(800);g.click('[data-go=mode]');g.wait_for_timeout(300);g.mouse.click(200,300);g.wait_for_timeout(260);ck('a tap skips ahead',g.is_visible('#split'));g.wait_for_timeout(900);ck('and it ends',g.evaluate("!document.querySelector('#dragon')"))
+        g=page(True);g.wait_for_timeout(800);g.click('[data-go=mode]');g.wait_for_timeout(200);g.evaluate(HIDE,True);g.wait_for_timeout(200);ck('leaving the app mid-dragon still opens the list',g.is_visible('#split') and g.evaluate("!document.querySelector('#dragon')"))
+        g=page(False);g.click('[data-go=mode]');g.wait_for_timeout(700);ck('works without the dragon file',g.is_visible('#split'))
     if on('bite'):
         g=page(True);g.wait_for_timeout(500);g.evaluate('X.begin(0,true)');asks(g)
         T="()=>{window.B0=performance.now();window.BN=0;const c=X.q();const i=setInterval(()=>{if(document.querySelector('#dragon'))BN=performance.now()-B0;if(X.q()!==c){window.B1=performance.now()-B0;clearInterval(i)}},8)}"

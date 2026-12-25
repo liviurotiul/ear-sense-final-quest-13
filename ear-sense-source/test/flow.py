@@ -10,9 +10,10 @@ with sync_playwright() as p:
     g.goto('http://x.test/',wait_until='domcontentloaded')
     def chords():return [x for x in g.evaluate('ST') if 2.3<x[1]<5.5]
     g.wait_for_timeout(300);print('title waits:',g.is_visible('#press'),g.is_visible('#cmds'));g.click('#title');g.wait_for_timeout(400)
-    for k,v in (('options','#options'),('practice','#setup'),('levels','#menu')):
-        g.click(f'#cmds [data-go={k}]');g.wait_for_timeout(600);print(k,'opens:',g.is_visible(v),end='  ')
-        if k!='levels':g.click(f'{v} [data-go=title]');g.wait_for_timeout(450);print('back:',g.is_visible('#cmds'),end='  ')
+    for k,v in (('options','#options'),('practice','#setup'),('mode','#split')):
+        g.click(f'#cmds [data-go={k}]');g.wait_for_timeout(600 if k!='mode' else 3000);print(k,'opens:',g.is_visible(v),end='  ')
+        if k!='mode':g.click(f'{v} [data-go=title]');g.wait_for_timeout(450);print('back:',g.is_visible('#cmds'),end='  ')
+    g.evaluate("document.querySelector('[data-book=chords]').click()");g.wait_for_timeout(700)
     print();g.evaluate('()=>{window.go0=performance.now()}');g.click('#fight');g.wait_for_function('X.q()');print('start to first chord ms',round(chords()[-1][0]-g.evaluate('go0')))
     # 40 right answers in a row, timing the gap to the next chord
     gaps=[]
@@ -31,5 +32,5 @@ with sync_playwright() as p:
     g.wait_for_timeout(350);g.click('#stage',position={'x':8,'y':8});g.wait_for_timeout(50);print('verdict',t.split()[-1],'| skipped to next:',g.evaluate('!X.done()'))
     # leave mid-question, nothing keeps playing
     g.click('#back');c=len(chords());g.wait_for_timeout(4000);print('quiet after leaving:',len(chords())==c,g.is_visible('#menu'))
-    g.go_back();g.wait_for_timeout(300);print('browser back ok:',g.evaluate('location.hash'),g.evaluate("['title','menu','setup','options'].filter(i=>!document.getElementById(i).hidden)"))
+    g.go_back();g.wait_for_timeout(300);print('browser back ok:',g.evaluate('location.hash'),g.evaluate("['title','split','menu','setup','options'].filter(i=>!document.getElementById(i).hidden)"))
     print('loudest chord',max(x[2] for x in chords()),'loudest hit',max(x[2] for x in g.evaluate('ST') if not 2.3<x[1]<5.5),'errors',errs)

@@ -19,6 +19,10 @@ def serve(html,late=True):
         if u.path.endswith('.js'):return r.fulfill(path=n,content_type='text/javascript') if late and os.path.exists(n) else r.abort()
         r.fulfill(body=html,content_type='text/html')
     return f
+def levels(g,book='chords'):
+    """From the title: Play, past the dragon, then the chosen half of the screen"""
+    g.click('[data-go=mode]');g.wait_for_selector('#split:not([hidden])',timeout=6000);g.wait_for_selector('#dragon',state='detached',timeout=6000)
+    g.evaluate("b=>document.querySelector(`[data-book=${b}]`).click()",book);g.wait_for_selector('#menu:not([hidden])',timeout=6000);g.wait_for_timeout(450)
 def load(src=ROOT+'/index.html'):
     s=open(src,encoding='utf-8').read().replace('<style>','<style>'+FONTS,1);i=s.rindex('view();\n}');return s[:i]+EXPOSE+s[i:]
 def run(W,H,fn,out,cols=5,src=ROOT+'/index.html',gl=True):

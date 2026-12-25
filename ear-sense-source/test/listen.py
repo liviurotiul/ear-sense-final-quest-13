@@ -1,4 +1,4 @@
-from shot import load,serve,TMP
+from shot import levels,load,serve,TMP
 from playwright.sync_api import sync_playwright
 import sys
 src=load(*sys.argv[1:2])
@@ -11,7 +11,7 @@ with sync_playwright() as p:
       const st=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(t,...a){EV.push([t||this.context.currentTime,this.buffer.duration]);return st.call(this,t,...a)}})()""")
     g.route('**/*',serve(src))
     g.goto('http://x.test/',wait_until='domcontentloaded');g.wait_for_timeout(300)
-    g.click('#title');g.wait_for_timeout(5200);g.click('[data-go=levels]');g.wait_for_timeout(900)
+    g.click('#title');g.wait_for_timeout(5200);levels(g)
     g.evaluate('X.S.lv.a1=15;X.view()');g.click('[data-l="1"]');g.wait_for_timeout(1500);g.click('[data-l="0"]');g.wait_for_timeout(1300);g.click('#fight')
     marks=[]
     for n in range(17):

@@ -141,6 +141,34 @@ h3 .jp{font-size:21px;color:#fff;background:#cf2418;padding:5px 5px 6px;border-r
 #vs .nm2{--s:0}#vs .nm2{animation-name:in3}@keyframes in3{0%,18%{transform:translateX(-120%)}32%{transform:none}82%{transform:none;opacity:1}94%,100%{transform:translateX(120%);opacity:0}}
 #wipe{position:fixed;inset:-5% -60%;z-index:19;pointer-events:none;background:linear-gradient(100deg,#0000 0 6%,#ff3a2a 6% 14%,#ffe08a 14% 17%,#0a0418 17% 83%,#ffe08a 83% 86%,#37b9ff 86% 94%,#0000 94%);animation:wipe .42s cubic-bezier(.5,0,.5,1) both}
 @keyframes wipe{from{transform:translateX(-115%)}to{transform:translateX(115%)}}
+/* chords or drone: the screen cut in two along a diagonal */
+#split{position:fixed;inset:0;z-index:3;overflow:hidden;--cut:-27.500vh}
+#split .half{position:absolute;inset:0;width:100%;padding:0;border:0;border-radius:0;box-shadow:none;transform:none;filter:none;background:linear-gradient(120deg,color-mix(in srgb,var(--a1) 88%,#0000),color-mix(in srgb,var(--a2) 62%,#0000) 62%,color-mix(in srgb,var(--a3) 70%,#0000));color:#fff}
+#split .half::before{content:"";position:absolute;inset:0;background:var(--pt);opacity:.15}
+#split .ha{clip-path:polygon(0 0,100% 0,100% 36.250%,0 63.750%);animation:hfa .42s cubic-bezier(.2,1,.3,1) both}
+#split .hb{clip-path:polygon(0 63.750%,100% 36.250%,100% 100%,0 100%);animation:hfb .42s cubic-bezier(.2,1,.3,1) both;background:linear-gradient(300deg,color-mix(in srgb,var(--a1) 92%,#0000),color-mix(in srgb,var(--a2) 58%,#0000) 66%,color-mix(in srgb,var(--a3) 66%,#0000))}
+@keyframes hfa{from{transform:translateX(-105%)}}@keyframes hfb{from{transform:translateX(105%)}}
+#split .lg{position:absolute;left:6%;right:6%;width:88%;height:auto;max-height:22%;transform:rotate(-7deg)}
+#split .jp{position:absolute;font-size:min(46vw,30vh);line-height:1;color:#fff;opacity:.2;letter-spacing:-.06em;white-space:nowrap;transform:rotate(-7deg)}
+#split .cap{position:absolute;left:0;right:0;font:var(--pop);font-size:clamp(23px,6.6vw,34px);line-height:1.1;text-shadow:3px 0 #000,-3px 0 #000,0 3px #000,0 -3px #000,2px 2px #000,-2px 2px #000,4px 6px 0 #000}
+#split .cap small{display:block;font:700 17px/1.3 "Barlow Semi Condensed",sans-serif;color:#ffe08a;text-shadow:0 0 4px #000,0 1px 2px #000,0 0 4px #000}
+#split .ha .lg{top:21%}#split .ha .jp{right:2%;top:4%}#split .ha .cap{top:38%;right:30%}
+#split .hb .lg{top:55%}#split .hb .jp{left:2%;bottom:3%}#split .hb .cap{top:77%;left:10%}
+#split .seam{position:absolute;left:-10%;right:-10%;top:50%;height:9px;margin-top:-5px;background:linear-gradient(#fff,#ffe08a);box-shadow:0 0 26px 8px #fff;transform:rotate(calc(atan2(var(--cut),100vw)));animation:seam .5s both;pointer-events:none}
+@keyframes seam{0%,45%{transform:rotate(calc(atan2(var(--cut),100vw))) scaleX(0)}}
+#split .bk{position:absolute;left:max(12px,env(safe-area-inset-left,0px));top:max(12px,env(safe-area-inset-top,0px));z-index:2}
+#split .half:active{filter:brightness(1.5)}#split .half:focus-visible{outline:0}#split .half:focus-visible .cap{text-decoration:underline}
+#split.to-chords .hb{transform:translate(30%,105%);transition:transform .28s cubic-bezier(.6,0,1,.6);animation:none}#split.to-drone .ha{transform:translate(-30%,-105%);transition:transform .28s cubic-bezier(.6,0,1,.6);animation:none}
+#split.to-chords .ha .lg,#split.to-drone .hb .lg{animation:hit2 .3s cubic-bezier(.2,1.4,.4,1)}@keyframes hit2{30%{transform:rotate(-4deg) scale(1.22)}}
+#split[class^=to-] .seam{opacity:0;transition:opacity .15s}
+@media(min-aspect-ratio:13/10){
+#split .ha{clip-path:polygon(0 0,60% 0,40% 100%,0 100%)}#split .hb{clip-path:polygon(60% 0,100% 0,100% 100%,40% 100%)}
+#split .seam{left:50%;right:auto;width:9px;height:auto;top:-10%;bottom:-10%;margin:0 0 0 -5px;transform:rotate(calc(atan2(20vw,100vh)))}
+@keyframes seam{0%,45%{transform:rotate(calc(atan2(20vw,100vh))) scaleY(0)}}
+#split .lg{width:36%;max-height:40%}#split .jp{font-size:min(26vw,56vh)}
+#split .ha .lg{left:5%;right:auto;top:30%}#split .ha .jp{left:4%;right:auto;top:8%}#split .ha .cap{left:3%;right:auto;width:36%;top:68%}
+#split .hb .lg{right:5%;left:auto;top:30%}#split .hb .jp{left:auto;right:3%;bottom:6%}#split .hb .cap{right:3%;left:auto;width:42%;top:68%}
+}
 .dock{position:sticky;bottom:0;padding-block:8px max(16px,env(safe-area-inset-bottom,0px));z-index:2;background:linear-gradient(#06020700,#060207 26px)}
 #info{display:flex;gap:12px;align-items:center;margin-bottom:12px;min-height:72px;padding:8px 12px}
 #info b{display:block;font:var(--pop);font-size:21px;line-height:1.1;color:#fff}
@@ -154,7 +182,7 @@ h3 .jp{font-size:21px;color:#fff;background:#cf2418;padding:5px 5px 6px;border-r
   <h1><!--@TITLE--></h1>
   <button id="press"><span class="jp" aria-hidden="true">押せ！</span><span>Tap to start</span></button>
   <nav id="cmds" aria-label="Main menu" hidden>
-    <button data-go="levels" class="c-play"><span class="jp" aria-hidden="true">出陣</span><span class="sr">Play</span><svg class="lg" data-w="bP" aria-hidden="true"><use href="#bP"/></svg></button>
+    <button data-go="mode" class="c-play"><span class="jp" aria-hidden="true">出陣</span><span class="sr">Play</span><svg class="lg" data-w="bP" aria-hidden="true"><use href="#bP"/></svg></button>
     <button data-go="options" class="c-opt"><span class="jp" aria-hidden="true">設定</span><span class="sr">Options</span><svg class="lg" data-w="bO" aria-hidden="true"><use href="#bO"/></svg></button>
     <button data-go="practice" class="c-free"><span class="jp" aria-hidden="true">修行</span><span class="sr">Free practice</span><svg class="lg" data-w="bF" preserveAspectRatio="none" aria-hidden="true"><use href="#bF"/></svg></button>
   </nav>
@@ -163,13 +191,20 @@ h3 .jp{font-size:21px;color:#fff;background:#cf2418;padding:5px 5px 6px;border-r
   <main class="in pad">
     <div class="bar1"><button class="bk" data-go="title" aria-label="Back to the main menu"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M15 4l-8 8 8 8"/></svg></button><h2>Options</h2><span class="jp" aria-hidden="true">設定</span></div>
     <div class="head"><h3><span class="cr" data-t="Sound">Sound</span></h3></div><div class="seg soundset"></div><div class="fxset"></div>
+    <div class="head"><h3><span class="cr" data-t="Drone">Drone</span></h3></div><div class="seg" id="labels"></div><div id="cadset"></div><p class="note" style="margin-top:0">The cadence plays before each new key.</p>
     <div class="head"><h3><span class="cr" data-t="Score">Score</span></h3><button id="reset">Reset</button></div><p id="total" class="plain"></p>
     <div class="head"><h3><span class="cr" data-t="Progress">Progress</span></h3></div><div class="seg"><button id="export">Save to file</button><button id="import">Load file</button></div><input type="file" id="file" accept=".json,application/json" hidden><p id="moved" class="plain" role="status">Carry your medals to another phone or browser.</p>
   </main>
 </div>
+<div id="split" hidden>
+  <button class="half ha ch1" data-book="chords"><span class="jp" aria-hidden="true">和音</span><svg class="lg" data-w="bC" aria-hidden="true"><use href="#bC"/></svg><span class="cap"><span class="sr">Chords: </span>Name the chord<small></small></span></button>
+  <button class="half hb ch0" data-book="drone"><span class="jp" aria-hidden="true">単音</span><svg class="lg" data-w="bD" aria-hidden="true"><use href="#bD"/></svg><span class="cap"><span class="sr">Drone: </span>Name the note<small></small></span></button>
+  <div class="seam" aria-hidden="true"></div>
+  <button class="bk" data-go="title" aria-label="Back to the main menu"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M15 4l-8 8 8 8"/></svg></button>
+</div>
 <div id="menu" hidden>
   <main class="in pad">
-    <div class="bar1" id="sel"><button class="bk" data-go="title" aria-label="Back to the main menu"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M15 4l-8 8 8 8"/></svg></button><h2 class="sr">Select level</h2><svg class="lg" viewBox="0 0 7189 1000" aria-hidden="true"><use href="#wS"/></svg><div id="tally"></div></div>
+    <div class="bar1" id="sel"><button class="bk" data-go="mode" aria-label="Back to chords or drone"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M15 4l-8 8 8 8"/></svg></button><h2 class="sr">Select level</h2><svg class="lg" viewBox="0 0 7189 1000" aria-hidden="true"><use href="#wS"/></svg><div id="tally"></div></div>
     <div id="roster"></div>
   </main>
   <div class="dock"><div class="in"><div id="info" class="win"></div><button class="main" id="fight">Start level</button></div></div>
@@ -298,6 +333,11 @@ h3 .jp{font-size:21px;color:#fff;background:#cf2418;padding:5px 5px 6px;border-r
 #keys .w{height:100%;background:linear-gradient(#b9b6b0,#fbf8f0 30%);border:1px solid #000}
 #keys .b{height:60%;background:linear-gradient(#444,#08070a 30%);z-index:1}
 #keys .on{background:linear-gradient(#fff,var(--f2) 30%,var(--f1));box-shadow:0 0 10px var(--f1);border:1px solid #000}
+#keys .hm::after{content:"";position:absolute;left:50%;bottom:4px;width:7px;height:7px;margin-left:-3.500px;border-radius:50%;background:#e01020;box-shadow:0 0 0 1px #fff}
+/* a new key: the numbers of the cadence, then its name */
+#verdict .deg{display:flex;justify-content:center}#verdict .deg .lg{height:min(18vh,155px);width:auto;max-width:100%;overflow:visible}
+#verdict .key{font:var(--pop);font-size:min(31vw,17vh,150px);line-height:1}#verdict .key small{display:block;font-size:26px;color:#ffe08a;text-shadow:2px 0 #000,-2px 0 #000,0 2px #000,0 -2px #000,3px 4px 0 #000}
+@media(min-height:700px){#verdict em:has(+.deg){translate:-50% -135%}}
 @media(max-height:800px){#game.lots #keys{display:none}}
 @media(max-height:640px){#keys{display:none}#streak{height:98px}#num{height:62px}#verdict{width:min(72%,300px)}}
 .foot{flex:none;padding-block:8px max(16px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}
@@ -305,7 +345,9 @@ h3 .jp{font-size:21px;color:#fff;background:#cf2418;padding:5px 5px 6px;border-r
 #hear{width:min(230px,100%);align-self:center;margin-bottom:4px;min-height:54px}
 .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(60px,auto);gap:9px 8px;max-height:36vh;max-height:36dvh;overflow:hidden auto;padding:2px 6px}
 .opts.many{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(48px,auto)}
+.opts.steps{grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-auto-rows:minmax(56px,auto)}
 .opts button{line-height:1.1;padding:6px 8px;font:var(--pop);font-size:23px;transform:skewX(-8deg);text-shadow:0 2px 0 #000,0 0 6px #000}
+.opts.steps button{font-size:27px;padding-inline:2px}
 .opts button:disabled{opacity:.6}
 .opts.many button{font:700 15.500px/1.1 "Barlow Semi Condensed",sans-serif;padding-inline:4px}
 #game button.sel{background:var(--red) padding-box,var(--gold) border-box}

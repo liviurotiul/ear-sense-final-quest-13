@@ -1,7 +1,7 @@
 """Regression checks. python fixes.py <html> [part ...]   parts: options history card tap saves keyboard layout0 .. layout5 (all of them when none is named)"""
 import sys
 sys.stdout.reconfigure(encoding='utf-8')
-from shot import load,serve,TMP
+from shot import load,serve,levels,TMP
 from playwright.sync_api import sync_playwright
 src=load(sys.argv[1]);PART=sys.argv[2:];on=lambda n:not PART or n in PART
 def ck(n,ok,x=''):print('ok  ' if ok else 'FAIL',n,x,flush=True)
@@ -12,7 +12,7 @@ with sync_playwright() as p:
         g.route('**/*',serve(s))
         if save is not None:g.add_init_script("if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('chords1',%r)}"%save)
         g.goto(url,wait_until='domcontentloaded');g.wait_for_timeout(400);return g
-    where=lambda g:g.evaluate("location.hash+' '+['title','menu','setup','options','game'].filter(i=>!document.getElementById(i).hidden)")
+    where=lambda g:g.evaluate("location.hash+' '+['title','split','menu','setup','options','game'].filter(i=>!document.getElementById(i).hidden)")
     def start(g):g.click('#title',position={'x':20,'y':20});g.wait_for_timeout(500)
     hide="""()=>{Object.defineProperty(document,'hidden',{value:%s,configurable:true});document.dispatchEvent(new Event('visibilitychange'))}"""
     def lose(g,n):
@@ -20,20 +20,20 @@ with sync_playwright() as p:
     if on('options'):
         g=page();start(g);g.click('[data-go=options]');g.wait_for_timeout(700)
         for n in range(g.evaluate("document.querySelectorAll('#options [data-s]').length")):
-            k,a=g.evaluate("n=>{const b=document.querySelectorAll('#options [data-s]')[n];return[b.dataset.s,localStorage.chords1||'']}",n);g.evaluate("n=>document.querySelectorAll('#options [data-s]')[n].click()",n);g.wait_for_timeout(150);z=g.evaluate("localStorage.chords1");ck('option '+k,a!=z or k=='s:piano')
+            k,a=g.evaluate("n=>{const b=document.querySelectorAll('#options [data-s]')[n];return[b.dataset.s,localStorage.chords1||'']}",n);g.evaluate("n=>document.querySelectorAll('#options [data-s]')[n].click()",n);g.wait_for_timeout(150);z=g.evaluate("localStorage.chords1");ck('option '+k,a!=z or k in('s:piano','n:num'))
         print('   ',g.evaluate("(({sound,fx,voice,drums})=>JSON.stringify({sound,fx,voice,drums}))(JSON.parse(localStorage.chords1))"))
         g.reload();g.wait_for_timeout(500);ck('options kept after reload',g.evaluate("X.S.sound==='organ'&&!X.S.fx&&!X.S.voice&&!X.S.drums"))
     if on('history'):
         # history
         g=page();start(g);n0=g.evaluate('history.length')
         for i in range(3):
-            g.click('[data-go=levels]');g.wait_for_selector('#menu:not([hidden])',timeout=6000);g.wait_for_selector('#dragon',state='detached',timeout=6000);g.click('#fight');g.wait_for_timeout(1500);g.click('#back');g.wait_for_timeout(500);w=where(g);g.click('#menu .bk');g.wait_for_timeout(600)
-        ck('arrow from a level',w=='#levels menu',w);ck('arrow to main menu',where(g).endswith(' title'),where(g));ck('history does not grow',g.evaluate('history.length')<=n0+2,g.evaluate('history.length'))
+            levels(g);g.click('#fight');g.wait_for_timeout(1500);g.click('#back');g.wait_for_timeout(500);w=where(g);g.click('#menu .bk');g.wait_for_timeout(600);v=where(g);g.click('#split .bk');g.wait_for_timeout(600)
+        ck('arrow to the choice',v.startswith('#mode '),v);ck('arrow from a level',w=='#levels menu',w);ck('arrow to main menu',where(g).endswith(' title'),where(g));ck('history does not grow',g.evaluate('history.length')<=n0+3,g.evaluate('history.length'))
         g.click('[data-go=practice]');g.wait_for_timeout(700);g.click('#start');g.wait_for_timeout(400);g.click('#back');g.wait_for_timeout(500);ck('arrow from practice',where(g)=='#practice setup',where(g))
         g.go_back();g.wait_for_timeout(400);ck('phone back from there',where(g).endswith(' title'),where(g))
-        g.click('[data-go=levels]');g.wait_for_selector('#menu:not([hidden])',timeout=6000);g.wait_for_selector('#dragon',state='detached',timeout=6000);g.click('#fight');g.wait_for_timeout(1500);g.go_back();g.wait_for_timeout(400);ck('phone back from a level',where(g)=='#levels menu',where(g));g.go_back();g.wait_for_timeout(400);ck('phone back again',where(g).endswith(' title'),where(g))
+        levels(g);g.click('#fight');g.wait_for_timeout(1500);g.go_back();g.wait_for_timeout(400);ck('phone back from a level',where(g)=='#levels menu',where(g));g.go_back();g.wait_for_timeout(400);g.go_back();g.wait_for_timeout(400);ck('phone back twice more',where(g).endswith(' title'),where(g))
         g=page();start(g);g.evaluate('X.go("levels")');g.evaluate('X.begin(0,true)');g.wait_for_timeout(300);g.evaluate("()=>{addEventListener('popstate',()=>setTimeout(()=>X.begin(0,true),30),{once:true});document.querySelector('#back').click()}");g.wait_for_timeout(700);ck('back, then a quick new start',where(g)=='#play game',where(g))
-        g=page(url='http://x.test/#levels');ck('opens on levels',where(g)=='#levels menu');g.click('#menu .bk');g.wait_for_timeout(600);ck('arrow without history',where(g)=='#title title',where(g))
+        g=page(url='http://x.test/#levels');ck('opens on levels',where(g)=='#levels menu');g.click('#menu .bk');g.wait_for_timeout(600);g.click('#split .bk');g.wait_for_timeout(600);ck('arrow without history',where(g)=='#title title',where(g))
     if on('card'):
         # result card survives leaving the app
         for late in (0,1700):
@@ -47,7 +47,7 @@ with sync_playwright() as p:
     if on('saves'):
         # saves
         for s in ('{"lv":null}','{"on":null}','{"lv":[],"on":"x","invs":null,"sound":4}','garbage','{"lv":{"zz":3},"on":["maj","nope","min"]}','null','[]'):
-            g=page(save=s);start(g);g.click('[data-go=practice]');g.wait_for_timeout(700);a=where(g);g.click('#setup .bk');g.wait_for_timeout(500);g.click('[data-go=levels]');g.wait_for_selector('#menu:not([hidden])',timeout=6000);g.wait_for_selector('#dragon',state='detached',timeout=6000);ck('save '+s,a=='#practice setup' and g.evaluate("document.querySelectorAll('.tiles button').length")==70)
+            g=page(save=s);start(g);g.click('[data-go=practice]');g.wait_for_timeout(700);a=where(g);g.click('#setup .bk');g.wait_for_timeout(500);levels(g);ck('save '+s,a=='#practice setup' and g.evaluate("document.querySelectorAll('.tiles button').length")==70)
     if on('keyboard'):
         # keyboard
         g=page(url='http://x.test/#levels',save='{"lv":{}}');g.evaluate("for(let i=0;i<70;i++)X.S.lv[X.LV[i].id]=25;X.view()");g.focus('.tiles [tabindex="0"]');g.keyboard.press('ArrowRight');g.keyboard.press('ArrowDown');ck('arrows move in the grid',True,g.evaluate("document.activeElement.dataset.l+' '+document.querySelector('#info').textContent.slice(0,40)"));g.keyboard.press('Tab');ck('Tab goes to Start',g.evaluate("document.activeElement.id")=='fight',g.evaluate("document.activeElement.id"))

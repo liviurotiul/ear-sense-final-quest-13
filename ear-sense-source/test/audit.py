@@ -89,7 +89,7 @@ def main(path,part='all'):
         def spec(x):
             X=np.abs(np.fft.rfft(x[1200:30000]*np.hanning(28800),2**16))[:12000];return X/np.linalg.norm(X)
         g.evaluate('()=>{A.S.lv=Object.fromEntries(A.LV.map(l=>[l.id,15]))}')
-        g.click('#title');g.wait_for_timeout(300);g.click('[data-go=levels]');g.wait_for_timeout(700);cnt=0;okc=0;lv=g.evaluate('A.LV.map(l=>({on:l.on,invs:l.invs}))');SR=None
+        g.click('#title');g.wait_for_timeout(300);g.click('[data-go=mode]');g.wait_for_timeout(700);g.evaluate("document.querySelector('[data-book=chords]').click()");g.wait_for_timeout(700);cnt=0;okc=0;lv=g.evaluate('A.LV.map(l=>({on:l.on,invs:l.invs}))');SR=None
         seen=set()
         SR=g.evaluate('new AudioContext().sampleRate')
         for midi in range(48,78):H[midi]=np.array(g.evaluate('([m,sr])=>Array.from(A.note(m,sr).subarray(0,30000))',[midi,SR]))

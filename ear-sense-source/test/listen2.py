@@ -1,6 +1,6 @@
 """Record the game at different streaks and report level, crest and clipping of the mix (never above 1.0).
 python listen2.py <html> [streaks, such as 0,4,24]"""
-from shot import load,serve,TMP
+from shot import levels,load,serve,TMP
 from playwright.sync_api import sync_playwright
 import numpy as np,sys,os,soundfile as sf
 src=load(sys.argv[1])
@@ -10,7 +10,7 @@ with sync_playwright() as p:
     g.add_init_script("""(()=>{const oc=AudioNode.prototype.connect;window.REC=[];
       AudioNode.prototype.connect=function(d,...a){if(d instanceof AudioDestinationNode&&!this.__tap){const c=this.context;if(!c.__m){c.__m=c.createGain();c.__m.__tap=1;const s=c.createScriptProcessor(4096,1,1);s.__tap=1;s.onaudioprocess=e=>{REC.push([e.playbackTime,new Float32Array(e.inputBuffer.getChannelData(0))])};oc.call(c.__m,s);oc.call(s,c.destination);oc.call(c.__m,c.destination)}return oc.call(this,c.__m)}return oc.call(this,d,...a)}})()""")
     g.route('**/*',serve(src))
-    g.goto('http://x.test/',wait_until='domcontentloaded');g.wait_for_timeout(400);g.click('#title');g.wait_for_timeout(5000);g.click('[data-go=levels]');g.wait_for_timeout(900);g.click('#fight')
+    g.goto('http://x.test/',wait_until='domcontentloaded');g.wait_for_timeout(400);g.click('#title');g.wait_for_timeout(5000);levels(g);g.click('#fight')
     M=[]
     ct=lambda:g.evaluate('REC.length?REC[REC.length-1][0]:0')
     for n in ([int(v) for v in sys.argv[2].split(',')] if len(sys.argv)>2 else (0,1,4,7,9,13,17,19,22,24,27,29,32,34,36)):
