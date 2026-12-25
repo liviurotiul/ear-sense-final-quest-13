@@ -464,7 +464,7 @@ h3 .jp{font-size:21px;color:#fff;background:#cf2418;padding:5px 5px 6px;border-r
     <div class="head"><h3><span class="cr" data-t="Sound">Sound</span></h3></div><div class="seg soundset"></div><div class="fxset"></div>
     <div class="head"><h3><span class="cr" data-t="Drone">Drone</span></h3></div><div class="seg" id="labels"></div><div id="cadset"></div><p class="note" style="margin-top:0">The cadence plays before each new key.</p>
     <div class="head"><h3><span class="cr" data-t="Score">Score</span></h3><button id="reset">Reset</button></div><p id="total" class="plain"></p>
-    <div class="head"><h3><span class="cr" data-t="Progress">Progress</span></h3></div><div class="seg"><button id="export">Save to file</button><button id="import">Load file</button></div><input type="file" id="file" accept=".json,application/json" hidden><p id="moved" class="plain" role="status">Carry your medals to another phone or browser.</p>
+    <div class="head"><h3><span class="cr" data-t="Progress">Progress</span></h3></div><div class="seg"><button id="export">Save to file</button><button id="import">Load file</button></div><div class="seg" style="margin-top:8px"><button data-wipe="chords">Reset chords</button><button data-wipe="drone">Reset drone</button></div><input type="file" id="file" accept=".json,application/json" hidden><p id="moved" class="plain" role="status">Carry your medals to another phone or browser.</p>
   </main>
 </div>
 <div id="split" hidden>
@@ -492,6 +492,7 @@ h3 .jp{font-size:21px;color:#fff;background:#cf2418;padding:5px 5px 6px;border-r
 .sw b{font:var(--pop);font-size:22px}
 .sw::after{content:"";flex:none;width:60px;height:30px;border:2px solid transparent;transform:skewX(-12deg);background:linear-gradient(#e9eef4,#8b96a3) 3px 50%/24px 20px no-repeat,linear-gradient(#14060a,#14060a) padding-box,var(--brz) border-box}
 .sw[aria-pressed=true]::after{background:linear-gradient(#fff,#d6dde6) 29px 50%/24px 20px no-repeat,var(--red) padding-box,var(--gold) border-box}
+#options .sure{background:var(--red) padding-box,var(--gold) border-box;color:#fff;text-shadow:0 1px 2px #000a}
 .note{color:var(--soft);font-size:15px;margin-top:12px;text-shadow:0 1px 3px #000,0 0 6px #000}
 #inv1,#time1{margin-top:20px}
 </style>
@@ -771,11 +772,12 @@ DR.forEach(([ch,c,ls],k)=>ls.forEach(([id,name,tag,on,minor])=>LV.push({book:'dr
 const BOOKS={chords:CH.map(([ch],k)=>[ch,k,'c'+k]),drone:DR.map(([ch,c],k)=>[ch,c,'k'+k])}; // name, colours, lettering
 for(const b in BOOKS)LV.filter(l=>l.book===b).forEach((l,i)=>l.n=i+1);
 const after=i=>LV[i+1]&&LV[i+1].book===LV[i].book?i+1:-1; // the level that follows, in the same book
-const MED=[[15,'Bronze','#f0b483','#8a4a1c'],[20,'Silver','#f4f7fa','#7d8894'],[25,'Gold','#ffe682','#b87708']];
+const MED=[['Bronze','#f0b483','#8a4a1c'],['Silver','#f4f7fa','#7d8894'],['Gold','#ffe682','#b87708']];
+const AT={chords:[15,20,25],drone:[20,30,35]},at=i=>AT[LV[i].book]; // right answers in a row for each medal: multiples of 5, up to 35
 const LIMIT=3;
-const bestOf=i=>S.lv[LV[i].id]||0,isOpen=i=>LV[i].n===1||bestOf(i-1)>=MED[0][0]||bestOf(i)>0;
-const medal=k=>`<svg viewBox="0 0 40 44" aria-hidden="true"><path d="M20 2l16 7v15c0 9-7 14-16 18C11 38 4 33 4 24V9z" fill="${k<0?'#26252a':MED[k][3]}" stroke="${k<0?'#6d6a70':'#000'}" stroke-width="2"/>${k<0?'':`<path d="M20 7l11 5v12c0 6-5 10-11 13z" fill="${MED[k][2]}" opacity=".55"/><path d="M20 11l3 7h7l-6 5 2 8-6-5-6 5 2-8-6-5h7z" fill="${MED[k][2]}"/>`}</svg>`;
-const rank=n=>MED.filter(m=>n>=m[0]).length-1;
+const bestOf=i=>S.lv[LV[i].id]||0,won=i=>bestOf(i)>=at(i)[0],isOpen=i=>LV[i].n===1||won(i-1)||bestOf(i)>0;
+const medal=k=>`<svg viewBox="0 0 40 44" aria-hidden="true"><path d="M20 2l16 7v15c0 9-7 14-16 18C11 38 4 33 4 24V9z" fill="${k<0?'#26252a':MED[k][2]}" stroke="${k<0?'#6d6a70':'#000'}" stroke-width="2"/>${k<0?'':`<path d="M20 7l11 5v12c0 6-5 10-11 13z" fill="${MED[k][1]}" opacity=".55"/><path d="M20 11l3 7h7l-6 5 2 8-6-5-6 5 2-8-6-5h7z" fill="${MED[k][1]}"/>`}</svg>`;
+const rank=(n,i)=>at(i).filter(m=>n>=m).length-1; // the medal n in a row earns in level i: 0 to 2, or -1
 let C=S,lvl=null,sel=0;  // C holds the rules in play: the practice settings, or a level's
 
 /* ---------- chords ---------- */
@@ -1635,13 +1637,13 @@ function streak(hit,news){
   $('num').className=(t===7?'t7 ':'')+(hit?'hit':'');$('num').innerHTML=`<span class="sr">${n}</span>`+[...String(n)].map(d=>logo('d'+d)).join('');
   gauge(hit);
   FX.col=[1,2,3].map(i=>rgb(f[i]));FX.gem=t?[rgb(f[1]),rgb(f[2])]:lvl===null?ICE.map(rgb):['--a1','--a2'].map(k=>rgb(getComputedStyle($('game')).getPropertyValue(k).trim()));
-  const k=rank(n),m=MED[k+1];
-  $('goal').innerHTML=lvl===null?'':k===2?medal(2)+'Gold':medal(k)+`${m[1]} at ${m[0]}`;
-  const up=hit&&n>0&&n%5===0&&n<=35,j=up&&lvl!==null?MED.findIndex(x=>x[0]===n):-1;
+  const k=lvl===null?-1:rank(n,lvl);
+  $('goal').innerHTML=lvl===null?'':k===2?medal(2)+'Gold':medal(k)+`${MED[k+1][0]} at ${at(lvl)[k+1]}`;
+  const up=hit&&n>0&&n%5===0&&n<=35,j=up&&lvl!==null?at(lvl).indexOf(n):-1;
   if(up){
     const old=$('cut');if(old)old.remove();
     const c=document.createElement('div'),show=Math.round(hold(n)*.66);c.id='cut';c.style.setProperty('--show',show+'ms');const id=j>=0?'m'+j:'t'+t,jp=j>=0?MJ[j]:f[4];
-    c.innerHTML=`<svg class="eye" viewBox="0 0 840 190" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#eyes"/></svg><div class="nm">${j>=0?medal(j).replace('<svg','<svg class="md"'):''}<span class="jp" aria-hidden="true">${jp}</span><div style="--w:${Math.round(Math.min(AR[id]*62,420))}px"><span class="sr">${j>=0?MED[j][1]:f[0]}</span>${logo(id)}<small>${news||(j>=0?`${f[0]}, ${n} in a row`:`${n} in a row`)}</small></div></div>`;
+    c.innerHTML=`<svg class="eye" viewBox="0 0 840 190" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#eyes"/></svg><div class="nm">${j>=0?medal(j).replace('<svg','<svg class="md"'):''}<span class="jp" aria-hidden="true">${jp}</span><div style="--w:${Math.round(Math.min(AR[id]*62,420))}px"><span class="sr">${j>=0?MED[j][0]:f[0]}</span>${logo(id)}<small>${news||(j>=0?`${f[0]}, ${n} in a row`:`${n} in a row`)}</small></div></div>`;
     $('streak').append(c);clearTimeout(cutT);cutT=setTimeout(()=>c.remove(),show);
     const g=document.createElement('span');g.id='ghost';g.className='jp';g.ariaHidden='true';g.textContent=f[4];g.style.animationDuration=show*.85+'ms';$('stage').prepend(g);setTimeout(()=>g.remove(),show*.85);
   }
@@ -1768,6 +1770,7 @@ function idle(){
   say('');$('verdict').className='';$('verdict').textContent='';
 }
 /* ---------- a key and its drone ---------- */
+let last='',runs=0; // the note asked last, and how many times running
 let key=null,lastKey=-1,keyed=false,turning=0; // keyed: the key is set and its drone sounds. turning: when the change to a new key began
 const tonic=()=>54+mod(key-6,12),where=()=>spell(key,T[C.minor?'min':'maj']);
 function step(t){ // a question: one note in the key
@@ -1808,11 +1811,12 @@ function next(){
   if(C.on.length<2||(q&&!done))return;
   if(beast)beast.stop();clearTimeout(autoT);autoF=null;waiting=paused=false;result();for(const i of ['cut','ghost']){const e=$(i);if(e)e.remove()} // a skipped pause leaves nothing over the clock
   turning=0;if(C.steps){if(!keyed)return rekey();drone(key);humTo(1)}
-  const t=T[C.on[Math.floor(Math.random()*C.on.length)]],a=active(t),k=a[Math.floor(Math.random()*a.length)];
+  // over a drone no note comes twice in a row. Only where there are two to choose from may one come back once, or the answers would just alternate
+  const on=C.steps?C.on.filter(i=>i!==last||C.on.length<3&&runs<2):C.on,t=T[on[Math.floor(Math.random()*on.length)]],a=active(t),k=a[Math.floor(Math.random()*a.length)];
   let pc=0;if(C.root==='random'){do pc=Math.floor(Math.random()*12);while(pc===lastPc);lastPc=pc}
   const w=held[slot()];held[slot()]=null;let fit=false;
   if(w){fit=C.on.includes(w.t.id)&&active(w.t).includes(w.k)&&(!C.steps||w.pc===key);if(!fit){C.streak=0;save();streak()}} // settings that rule the waiting chord out end the run
-  q=shown=fit?w:C.steps?step(t):build(t,k,pc);if(lvl===null)keepQ(q);q.list=choices(q.t.id);done=false;pick=null;FX.arp=0;say('');$('verdict').className='';$('verdict').textContent='';keys();opts();clock(LIMIT);
+  q=shown=fit?w:C.steps?step(t):build(t,k,pc);if(C.steps&&!fit){runs=last===q.t.id?runs+1:1;last=q.t.id}if(lvl===null)keepQ(q);q.list=choices(q.t.id);done=false;pick=null;FX.arp=0;say('');$('verdict').className='';$('verdict').textContent='';keys();opts();clock(LIMIT);
   gauge(false); // a full gauge starts over, under its new fire
   sound(q);t0=performance.now()+100+1000*(ctx.outputLatency||ctx.baseLatency||0);if(timed())tick(q,t0);
 }
@@ -1820,14 +1824,14 @@ function answer(id,k){
   const t=T[id],ok=!!t&&(k==null?active(t).some(x=>fits(t,x)):fits(t,k)),took=Math.max(0,(performance.now()-t0)/1000),run=C.streak; // no id: time ran out
   let news='';
   done=true;if(lvl===null)keepQ(null);doneAt=performance.now();pick=id;S.n++;if(ok){S.r++;C.streak++;S.best=Math.max(S.best,C.streak);
-    if(lvl!==null&&C.streak>bestOf(lvl)){const nx=after(lvl),was=nx>0&&isOpen(nx);S.lv[LV[lvl].id]=C.streak;if(C.streak===MED[0][0]&&nx>0&&!was)news=`Level ${LV[nx].n} unlocked`}
+    if(lvl!==null&&C.streak>bestOf(lvl)){const nx=after(lvl),was=nx>0&&isOpen(nx);S.lv[LV[lvl].id]=C.streak;if(C.streak===at(lvl)[0]&&nx>0&&!was)news=`Level ${LV[nx].n} unlocked`}
   }else C.streak=0;save();score();clock(t?Math.max(0,LIMIT-took):0);
   const turn=C.steps&&ok&&C.streak%5===0;soft=!!C.steps&&!turn;if(line&&C.steps)line.gain.value=drive();
   const jw=FXW[fxw++%FXW.length],perfect=ok&&timed()&&took<1,e=streak(ok,news);
   keys(q);impact(ok,perfect,e.up,e.medal,run);duck(soft&&ok?.8:ok?.4:.3);if(turn)humTo(.35);if(soft)ok?sfx('hit',0,rnd(.95,1.1),.4):sfx('no',0,1,.6);else if(ok){payout(C.streak,e.up,e.medal);encore(C.streak)}else{sfx('no');sfx('glass',.02);if(run>=5)sfx('down',.06);if(run>=15)sfx('boom',.02)}
   if(!soft&&ok&&C.streak%5===4&&C.streak<35){sfx('reach',.1);sfx('kyuin',.3,.7);sfx('kyuin',.44,.8)}FX.cut=ok?e.up?3:perfect?2:1:0;if(e.up)FX.fly=now();
   // the announcer speaks only when the bar changes colour: a new flame or medal, or a burning run lost
-  if(e.up){const m=lvl===null?-1:MED.findIndex(x=>x[0]===C.streak);if(say2(m>=0?'m'+m:'t'+tier(),.1)&&S.fx)clearing()}else if(!ok&&run>=5)say2('nani',.08);
+  if(e.up){const m=lvl===null?-1:at(lvl).indexOf(C.streak);if(say2(m>=0?'m'+m:'t'+tier(),.1)&&S.fx)clearing()}else if(!ok&&run>=5)say2('nani',.08);
   buzz(ok?e.up?[20,40,60]:15:[50,40,50]);
   $('verdict').innerHTML=ok?`${SPIKE}<em class="jp${jw.length>3?' four':jw.length>2?' three':''}" aria-hidden="true">${jw}</em><div class="word ok"><span class="sr">RIGHT</span>${logo('wR')}</div>${timed()?`<span class="rate">${took.toFixed(2)} s <b>${perfect?'Perfect!':took<1.8?'Great!':'Good'}</b></span>`:''}`
     :`<div id="gloom"></div><em class="jp no${t?'':' four'}" aria-hidden="true">${t?'失敗':'時間切れ'}</em><div class="word no">${logo('wF')}${logo('wF')}<span class="sr">FAIL</span></div>`;
@@ -1839,7 +1843,7 @@ function answer(id,k){
     missed=t?0:missed+1;
     // the dragon bites on the first miss after entering a level, and whenever a run of 5 or more is lost
     const bite=!ok&&missed<3&&(run>=5||!bitten)?dragon('bite',BITE):0;if(bite)bitten=true;
-    if(!ok&&run>=MED[0][0]){const f=()=>summary(run);f.card=true;auto(bite?bite.cover+40:1300,f)}
+    if(!ok&&run>=at(lvl)[0]){const f=()=>summary(run);f.card=true;auto(bite?bite.cover+40:1300,f)}
     else if(missed>=3){missed=0;paused=true;keyed=false;drone(null);$('msg').innerHTML+='<br>Paused'}
     else if(C.steps&&!ok){const x=q,p=homeward(),w=bite?bite.end-200:Math.max(380,talking()*1000),[,at,len]=p[p.length-1];if(bite)humTo(.5);
       setTimeout(()=>{if(q===x&&done&&!$('game').hidden&&!document.hidden){humTo(1);strike(phrase(p))}},w);auto(w+(at+len)*1000+250)}
@@ -1850,8 +1854,8 @@ function answer(id,k){
 }
 // a medal run has ended: show what it earned
 function summary(run){
-  const k=rank(run),nx=after(lvl)>0&&isOpen(after(lvl));paused=true;keyed=false;drone(null);soft=false;sfx('win');sfx('jack',.7);sfx('bell',.75);if(run>=25)sfx('boom2',.6);say2('win'+k,.45);if(FX.box)launch(60,()=>[rnd(0,FX.box.W),FX.box.E+20,rnd(-120,120),-rnd(500,1000),rnd(0,.5),rnd(1,1.5),rnd(14,24),1,1,1,1]);
-  result(`<div class="sum">${medal(k)}<div><h2>${MED[k][1]}, ${run} in a row</h2><p>Best in this level: ${bestOf(lvl)}. ${k<2?`${MED[k+1][1]} is at ${MED[k+1][0]}.`:'You have the top medal here.'}</p></div></div><div class="two"><button class="main${nx?' alt':''}" data-r="again">Again</button>${nx?`<button class="main" data-r="next">Level ${LV[lvl].n+1}</button>`:'<button class="main alt" data-r="levels">Levels</button>'}</div>`);
+  const k=rank(run,lvl),nx=after(lvl)>0&&isOpen(after(lvl));paused=true;keyed=false;drone(null);soft=false;sfx('win');sfx('jack',.7);sfx('bell',.75);if(k>1)sfx('boom2',.6);say2('win'+k,.45);if(FX.box)launch(60,()=>[rnd(0,FX.box.W),FX.box.E+20,rnd(-120,120),-rnd(500,1000),rnd(0,.5),rnd(1,1.5),rnd(14,24),1,1,1,1]);
+  result(`<div class="sum">${medal(k)}<div><h2>${MED[k][0]}, ${run} in a row</h2><p>Best in this level: ${bestOf(lvl)}. ${k<2?`${MED[k+1][0]} is at ${at(lvl)[k+1]}.`:'You have the top medal here.'}</p></div></div><div class="two"><button class="main${nx?' alt':''}" data-r="again">Again</button>${nx?`<button class="main" data-r="next">Level ${LV[lvl].n+1}</button>`:'<button class="main alt" data-r="levels">Levels</button>'}</div>`);
 }
 function choose(id){
   if(!q)return;const t=T[id];
@@ -1886,17 +1890,17 @@ const halo=document.createElement('span');halo.className='halo';halo.setAttribut
 document.fonts.ready.then(()=>ring());
 function ring(){const e=$('roster').querySelector('[aria-pressed=true]');if(!e||!e.offsetWidth)return;halo.remove();for(const [k,v] of [['left',e.offsetLeft],['top',e.offsetTop],['width',e.offsetWidth],['height',e.offsetHeight]])halo.style[k]=v+'px';e.after(halo)}
 function menu(){
-  const tile=(l,i)=>{const o=isOpen(i),k=rank(bestOf(i));return `<button data-l="${i}" class="${o?k>=0?'m'+k:'':'lock'}" tabindex="-1" aria-pressed="false" aria-label="Level ${l.n}: ${l.name}, ${l.how}${o?'':', locked'}"><span class="row1">${l.n}${o?medal(k):'<svg viewBox="0 0 24 26"><path d="M7 12V8a5 5 0 0 1 10 0v4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M4 11h16v12H4z" fill="currentColor"/></svg>'}</span><i style="--fs:${[0,60,54,46,38,33,28,25,22][l.tag.length]||20}px">${l.tag}</i><span>${l.how}</span></button>`};
+  const tile=(l,i)=>{const o=isOpen(i),k=rank(bestOf(i),i);return `<button data-l="${i}" class="${o?k>=0?'m'+k:'':'lock'}" tabindex="-1" aria-pressed="false" aria-label="Level ${l.n}: ${l.name}, ${l.how}${o?'':', locked'}"><span class="row1">${l.n}${o?medal(k):'<svg viewBox="0 0 24 26"><path d="M7 12V8a5 5 0 0 1 10 0v4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M4 11h16v12H4z" fill="currentColor"/></svg>'}</span><i style="--fs:${[0,60,54,46,38,33,28,25,22][l.tag.length]||20}px">${l.tag}</i><span>${l.how}</span></button>`};
   const cols=Math.max(1,Math.floor(((Math.min(720,innerWidth)-36)+0)/108)),html=BOOKS[S.book].map(([ch,c,lg],k)=>{const x=LV.map((l,i)=>[l,i]).filter(y=>y[0].book===S.book&&y[0].k===k);
-    return `<section class="ch${c}" style="--tall:${88+118*Math.ceil(x.length/cols)}px"><div class="chead"><span class="jp" aria-hidden="true">${NUM[k]}</span><h3 class="sr">${ch}</h3>${logo(lg)}<span>${x.filter(y=>bestOf(y[1])>=15).length} of ${x.length}</span></div><div class="tiles">${x.map(y=>tile(...y)).join('')}</div></section>`}).join('');
+    return `<section class="ch${c}" style="--tall:${88+118*Math.ceil(x.length/cols)}px"><div class="chead"><span class="jp" aria-hidden="true">${NUM[k]}</span><h3 class="sr">${ch}</h3>${logo(lg)}<span>${x.filter(y=>won(y[1])).length} of ${x.length}</span></div><div class="tiles">${x.map(y=>tile(...y)).join('')}</div></section>`}).join('');
   if(html!==roster){roster=html;$('roster').innerHTML=html}
   for(const e of $('roster').querySelectorAll('[aria-pressed=true],.slam,.deny')){e.classList.remove('slam','deny');e.setAttribute('aria-pressed','false');e.tabIndex=-1;void e.offsetWidth}
   {const e=$('roster').querySelector(`[data-l="${sel}"]`);e.setAttribute('aria-pressed','true');e.tabIndex=0;ring()}
   const l=LV[sel],b=bestOf(sel),o=isOpen(sel),n=l.on.length;
-  $('info').className='win ch'+l.c;$('info').innerHTML=`<p><b class="cn">${l.n}. ${l.name}</b>${l.steps?`${n>7?n+' notes':l.on.map(i=>T[i].name).join(', ')} over a drone${l.minor?', minor':''}${l.wide?', two octaves':''}. New key every 5 in a row.`:(n>6?n+' chord types':l.on.map(i=>T[i].name).join(', '))+', '+(l.inv?'root position and '+(l.invs.length>1?'all inversions':l.how):'root position only')+'.'}${b?` Best ${b}.`:''}</p><ul>${MED.map((m,k)=>`<li>${medal(b>=m[0]?k:-1)}${m[0]}</li>`).join('')}</ul>`;
+  $('info').className='win ch'+l.c;$('info').innerHTML=`<p><b class="cn">${l.n}. ${l.name}</b>${l.steps?`${n>7?n+' notes':l.on.map(i=>T[i].name).join(', ')} over a drone${l.minor?', minor':''}${l.wide?', two octaves':''}. New key every 5 in a row.`:(n>6?n+' chord types':l.on.map(i=>T[i].name).join(', '))+', '+(l.inv?'root position and '+(l.invs.length>1?'all inversions':l.how):'root position only')+'.'}${b?` Best ${b}.`:''}</p><ul>${at(sel).map((m,k)=>`<li>${medal(b>=m?k:-1)}${m}</li>`).join('')}</ul>`;
   $('fight').disabled=!o;$('fight').textContent=o?'Start level':`Bronze in level ${l.n-1} first`;$('fight').style.fontSize=o?'':'19px';
-  const got=[2,1,0].map(k=>[k,LV.filter((l,i)=>l.book===S.book&&rank(bestOf(i))===k).length]).filter(x=>x[1]);
-  $('tally').innerHTML=got.map(([k,n])=>`<span aria-label="${n} ${MED[k][1]}">${medal(k)}${n}</span>`).join('');
+  const got=[2,1,0].map(k=>[k,LV.filter((l,i)=>l.book===S.book&&rank(bestOf(i),i)===k).length]).filter(x=>x[1]);
+  $('tally').innerHTML=got.map(([k,n])=>`<span aria-label="${n} ${MED[k][0]}">${medal(k)}${n}</span>`).join('');
 }
 function options(){score();soundset()}
 let picks=0;
@@ -1911,11 +1915,11 @@ function picked(){ // choosing a level hits like a move
   FX.kind=1;FX.vibe=LV[sel].c;
 }
 const wipe=()=>{if(calm)return;const w=document.createElement('div');w.id='wipe';document.body.append(w);setTimeout(()=>w.remove(),430)};
-const nextUp=()=>{const mine=(l,i)=>l.book===S.book,n=LV.findIndex((l,i)=>mine(l)&&isOpen(i)&&bestOf(i)<MED[0][0]);return n<0?LV.findIndex(mine):n};
+const nextUp=()=>{const mine=(l,i)=>l.book===S.book,n=LV.findIndex((l,i)=>mine(l)&&isOpen(i)&&!won(i));return n<0?LV.findIndex(mine):n};
 // Play first asks: chords or drone. Each keeps its own list, medals and place in the list
 const SEL={};
 function split(){
-  $('split').className='';needHum();for(const b of $('split').querySelectorAll('[data-book]')){const x=LV.map((l,i)=>[l,i]).filter(y=>y[0].book===b.dataset.book);b.querySelector('small').textContent=`${x.filter(y=>bestOf(y[1])>=MED[0][0]).length} of ${x.length} levels won`}
+  $('split').className='';needHum();for(const b of $('split').querySelectorAll('[data-book]')){const x=LV.map((l,i)=>[l,i]).filter(y=>y[0].book===b.dataset.book);b.querySelector('small').textContent=`${x.filter(y=>won(y[1])).length} of ${x.length} levels won`}
 }
 function enter(b){
   const p=$('split'),h=location.hash;if(p.className)return;p.className='to-'+b;audio();if(S.book!==b){SEL[S.book]=sel;S.book=b;sel=SEL[b]===undefined?nextUp():SEL[b];save()}
@@ -1994,9 +1998,9 @@ $('stage').addEventListener('click',()=>{const t=performance.now();if(lvl!==null
 $('result').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;const r=b.dataset.r;
   if(r==='again')begin(lvl,true);else if(r==='next'){sel=after(lvl);sel2n=1;begin(sel)}else{sel=nextUp();up('levels')}});
 // progress as a file, to carry medals to another phone or browser. Loading never lowers a medal
-$('export').addEventListener('click',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({game:'ear-sense-13',save:S})],{type:'application/json'}));a.download='ear-sense-progress.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);$('moved').textContent='Saved as ear-sense-progress.json.'});
+$('export').addEventListener('click',()=>{calmDown();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({game:'ear-sense-13',save:S})],{type:'application/json'}));a.download='ear-sense-progress.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);$('moved').textContent='Saved as ear-sense-progress.json.'});
 $('import').addEventListener('click',()=>$('file').click());
-$('file').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(x=>{
+$('file').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;calmDown();f.text().then(x=>{
   const o=JSON.parse(x),d=o&&o.save||o,ok=v=>Number.isInteger(v)&&v>0&&v<1e5;if(!d||typeof d.lv!=='object'||!d.lv||Array.isArray(d.lv))throw 0;let n=0;
   for(const l of LV)if(ok(d.lv[l.id])&&d.lv[l.id]>bestOf(LV.indexOf(l))){S.lv[l.id]=d.lv[l.id];n++}
   if(ok(d.best))S.best=Math.max(S.best,d.best);if(ok(d.n)&&d.n>S.n&&d.r>=0&&d.r<=d.n){S.n=d.n;S.r=d.r|0}
@@ -2004,6 +2008,17 @@ $('file').addEventListener('change',e=>{const f=e.target.files[0];e.target.value
 }).catch(()=>{$('moved').textContent='That file is not a saved game.'})});
 document.addEventListener('contextmenu',e=>e.preventDefault()); // a long press is not a menu
 $('reset').addEventListener('click',()=>{S.r=S.n=0;save();score()});
+// starting over, for the chords or for the drone alone. The first tap only asks, and a double tap or a held key is no answer
+let sure=null,sureT=0,sureAt=0;
+const calmDown=()=>{clearTimeout(sureT);if(sure){sure.textContent='Reset '+sure.dataset.wipe;sure.classList.remove('sure')}sure=null};
+for(const b of document.querySelectorAll('[data-wipe]')){b.addEventListener('keydown',e=>{if(e.repeat)e.preventDefault()});b.addEventListener('click',()=>{
+  if(sure===b&&performance.now()-sureAt<600)return;
+  const k=b.dataset.wipe,L=LV.filter(l=>l.book===k&&S.lv[l.id]),n=L.length,was=sure===b;audio();calmDown();
+  if(!n){sfx('tap');$('moved').textContent=`Nothing to reset in ${k}.`;return}
+  if(!was){sfx('lock');sure=b;sureAt=performance.now();b.textContent='Tap again';b.classList.add('sure');$('moved').textContent=`Erases ${n} ${k==="drone"?"drone":"chord"} level${n>1?'s':''}. Tap again to do it.`;sureT=setTimeout(()=>{calmDown();$('moved').textContent='Nothing was erased.'},5000);return}
+  for(const l of L)delete S.lv[l.id];delete SEL[k];if(S.book===k)sel=nextUp();save();sfx('glass');sfx('boom',.02);buzz([30,40,60]);
+  $('moved').textContent=`${k==='drone'?'Drone':'Chords'} reset. You start again at level 1.`;
+})}
 $('roster').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;sel=+b.dataset.l;audio();menu();picked()});
 $('roster').addEventListener('keydown',e=>{const b=e.target.closest('[data-l]');if(!b)return;
   const n=getComputedStyle(b.parentNode).gridTemplateColumns.split(' ').length,d={ArrowRight:1,ArrowLeft:-1,ArrowDown:n,ArrowUp:-n}[e.key];if(!d)return;
@@ -2021,7 +2036,7 @@ for(const b of document.querySelectorAll('[data-go]'))b.addEventListener('click'
   setTimeout(wipe,home?0:150);setTimeout(()=>(home?up:go)(to),home?190:340);
 });
 for(const e of document.querySelectorAll('svg[data-w]')){const w=AR[e.dataset.w];e.setAttribute('viewBox',`0 0 ${Math.round(w*1000)} 1000`)}
-$('back').addEventListener('click',()=>{if(turning&&ctx){turning=0;hush(false)}sfx('back');if(lvl!==null)sel=bestOf(lvl)>=MED[0][0]?nextUp():lvl;up(lvl===null?'practice':'levels')});
+$('back').addEventListener('click',()=>{if(turning&&ctx){turning=0;hush(false)}sfx('back');if(lvl!==null)sel=won(lvl)?nextUp():lvl;up(lvl===null?'practice':'levels')});
 for(const e of ['popstate','hashchange'])addEventListener(e,()=>{if(location.hash!==viewed)view()});
 addEventListener('resize',()=>{ring();if(!herd()&&!calm)getDragon();if(playing)gauge(false);more();wake()});
 document.addEventListener('pointerdown',()=>{if(!ctx||ctx.state!=='running'){audio();setTimeout(music,120)}},true); // browsers allow sound after the first touch

@@ -1,5 +1,5 @@
 """Checks for the drone: the choice after Play, notes against the key, key changes, the cadence, and that nothing piles up over a long run.
-python drone.py [part ...]   parts: split theory keys wrong away options save long sound layout"""
+python drone.py [part ...]   parts: split theory keys wrong away options save repeat reset long sound layout"""
 import sys
 from shot import levels,load,serve,ROOT,TMP
 from playwright.sync_api import sync_playwright
@@ -33,7 +33,7 @@ with sync_playwright() as p:
         g.go_back();g.wait_for_timeout(300);g.go_back();g.wait_for_timeout(300);ck('phone back, twice, is the title',where(g).endswith(' title'),where(g))
         g.click('[data-go=mode]');g.wait_for_timeout(700);g.focus('[data-book=drone]');g.keyboard.press('Enter');g.keyboard.press('Enter');g.wait_for_timeout(700);ck('Enter works, twice does no harm',where(g)=='#levels menu',where(g))
         g.reload();g.wait_for_timeout(500);ck('a reload stays with the drone',g.evaluate("document.querySelectorAll('.tiles button').length")==20,where(g))
-        g.evaluate('X.S.lv.n1=15;X.view()');g.click('[data-l="71"]');g.wait_for_timeout(200);g.click('#fight');g.wait_for_timeout(500);g.click('#back');g.wait_for_timeout(500);ck('back from a drone level',where(g)=='#levels menu' and g.evaluate("document.querySelector('[aria-pressed=true]').dataset.l")=='71',where(g))
+        g.evaluate('X.S.lv.n1=20;X.view()');g.click('[data-l="71"]');g.wait_for_timeout(200);g.click('#fight');g.wait_for_timeout(500);g.click('#back');g.wait_for_timeout(500);ck('back from a drone level',where(g)=='#levels menu' and g.evaluate("document.querySelector('[aria-pressed=true]').dataset.l")=='71',where(g))
         g.focus('[data-l="71"]');[g.keyboard.press('ArrowLeft') for _ in range(4)];a=g.evaluate("document.activeElement.dataset.l");g.keyboard.press('End');[g.keyboard.press('ArrowDown') for _ in range(20)];ck('arrow keys stay inside the drone list',a=='70' and g.evaluate("document.activeElement.dataset.l")=='89',a)
     if on('theory'): # against a table typed by hand
         REF={'~0':(0,'1','Do'),'~1':(1,'♭2','Re♭'),'~2':(2,'2','Re'),'~3':(3,'♭3','Mi♭'),'~4':(4,'3','Mi'),'~5':(5,'4','Fa'),'~6':(6,'♯4','Fa♯'),'~7':(7,'5','Sol'),'~8':(8,'♭6','La♭'),'~9':(9,'6','La'),'~10':(10,'♭7','Ti♭'),'~11':(11,'7','Ti')}
@@ -66,7 +66,7 @@ with sync_playwright() as p:
         k=g.evaluate('X.key()');g.evaluate('X.C().streak=19');g.evaluate(RIGHT);g.wait_for_timeout(350);g.click('#stage',position={'x':8,'y':8});g.wait_for_timeout(350);c=g.evaluate("[X.key(),!!X.q()]");g.click('#stage',position={'x':8,'y':8});g.wait_for_timeout(80);ck('taps skip the show, then the cadence',c[0]!=k and not c[1] and g.evaluate('!!X.q()&&!X.done()'),c);g.wait_for_timeout(600);ck('and the drone is there at once',g.evaluate(hums)==1 and g.evaluate('X.hum().g.gain.value')>.1,g.evaluate('X.hum().g.gain.value'));ck('no cadence picture left',g.evaluate("!document.querySelector('#verdict .deg,#verdict .key')"));g.wait_for_timeout(700);ck('none comes later',g.evaluate("!document.querySelector('#verdict .deg,#verdict .key')"))
     if on('wrong'):
         g=page(late=False);start(g);play(g,'n6');k=g.evaluate('X.key()');g.wait_for_timeout(300);g.evaluate('LOG.length=0');s=g.evaluate('X.homeward().length');g.evaluate(WRONG);g.wait_for_timeout(1200);ck('the note walks home',g.evaluate("LOG.filter(s=>!s.loop).some(s=>Math.abs(s.len-%f)<.02)"%((s-1)*.26+.9)),s);asks(g);ck('a miss keeps the key',g.evaluate('X.key()')==k and g.evaluate(hums)==1)
-        g.evaluate('X.C().streak=17');g.evaluate(WRONG);g.wait_for_selector('#result:not([hidden])',timeout=6000);g.wait_for_timeout(700);ck('the medal card silences the drone',g.evaluate(hums)==0);g.click('[data-r=again]');asks(g);ck('Again plays on',g.evaluate(hums)==1)
+        g.evaluate('X.C().streak=17');g.evaluate(WRONG);g.wait_for_timeout(300);asks(g);ck('17 in a row is no medal yet',g.is_hidden('#result'));g.evaluate('X.C().streak=22');g.evaluate(WRONG);g.wait_for_selector('#result:not([hidden])',timeout=6000);g.wait_for_timeout(700);ck('the medal card silences the drone',g.evaluate(hums)==0 and 'Bronze, 22' in g.inner_text('#result') and 'Silver is at 30' in g.inner_text('#result'),g.inner_text('#result'));g.click('[data-r=again]');asks(g);ck('Again plays on',g.evaluate(hums)==1)
         for i in range(3):g.wait_for_function('X.q()&&X.done()',timeout=9000);asks(g) if i<2 else None
         g.wait_for_timeout(700);ck('nobody there: paused, silent',g.evaluate(hums)==0 and 'Paused' in g.inner_text('#msg'));k=g.evaluate('X.key()');g.click('#hear');asks(g);ck('Play goes on in the same key',g.evaluate('X.key()')==k and g.evaluate(hums)==1)
         g.click('#back');g.wait_for_timeout(700);ck('leaving ends the drone and every sound',g.evaluate('[...SRC].filter(s=>s.loop).length')==0,where(g))
@@ -87,8 +87,32 @@ with sync_playwright() as p:
         import json
         g=page(save=old);start(g);levels(g);ck('chord medals are there',g.evaluate("document.querySelectorAll('.tiles .m0,.tiles .m2').length")==3 and g.evaluate("document.querySelector('[aria-pressed=true]').dataset.l")=='3')
         g.click('#menu .bk');g.wait_for_timeout(500);g.evaluate("document.querySelector('[data-book=drone]').click()");g.wait_for_timeout(700);ck('the drone starts at its level 1',g.evaluate("document.querySelectorAll('.tiles button:not(.lock)').length")==1 and g.evaluate("document.querySelector('[aria-pressed=true]').dataset.l")=='70')
-        g.click('#fight');asks(g);g.evaluate('X.C().streak=14');g.evaluate(RIGHT);g.wait_for_timeout(200);ck('bronze opens drone level 2',g.inner_text('#cut small')=='Level 2 unlocked',g.inner_text('#cut small'));s=g.evaluate('JSON.parse(localStorage.chords1)');o=json.loads(old);ck('old progress unchanged',s['lv']=={**o['lv'],'n1':15} and all(s[k]==o[k] for k in('on','inv','invs','sound','streak','voice','drums')),s['lv'])
+        g.click('#fight');asks(g);g.evaluate('X.C().streak=14');g.evaluate(RIGHT);g.wait_for_timeout(200);ck('15 is a flame, not a medal',g.inner_text('#cut small')=='15 in a row' and 'Bronze at 20' in g.inner_text('#goal') and not g.evaluate('X.isOpen(71)'),g.inner_text('#cut small'));asks(g);g.evaluate('X.C().streak=19');g.evaluate(RIGHT);g.wait_for_timeout(200);ck('bronze opens drone level 2',g.inner_text('#cut small')=='Level 2 unlocked',g.inner_text('#cut small'));s=g.evaluate('JSON.parse(localStorage.chords1)');o=json.loads(old);ck('old progress unchanged',s['lv']=={**o['lv'],'n1':20} and all(s[k]==o[k] for k in('on','inv','invs','sound','streak','voice','drums')),s['lv'])
         g=page(save='{"book":"zz","label":7,"cad":"no","on":["~1","maj","min"],"lv":{"n3":3}}',url='http://x.test/#levels');ck('a damaged save does no harm',where(g)=='#levels menu' and g.evaluate("X.S.on+''==='maj,min'&&X.S.label==='num'&&X.S.cad===true"))
+    if on('repeat'): # no note twice in a row, not over a new key, a miss or an absence either; the two notes of level 1 at most twice
+        g=page(init="{const f=window.setTimeout;window.setTimeout=(a,t,...r)=>f(a,t>100?t/12:t,...r)}");start(g)
+        for id in('n1','n2','n6','n15','n16','n20'):
+            play(g,id);Q=[]
+            for i in range(60):
+                asks(g);Q.append(g.evaluate('X.q().t.id'));g.evaluate(WRONG if i%7==6 else RIGHT)
+                if i%20==10:g.wait_for_timeout(30);g.evaluate(HIDE,True);g.evaluate(HIDE,False);g.wait_for_timeout(80);g.click('#hear')
+                g.wait_for_timeout(20)
+                if g.is_visible('#result'):g.click('[data-r=again]')
+            m=r=1
+            for x,y in zip(Q,Q[1:]):r=r+1 if x==y else 1;m=max(m,r)
+            ck(f'{id}: 60 notes, longest repeat {m}',m==(2 if id=='n1' else 1) and set(Q)<=set(g.evaluate('X.C().on')) and len(set(Q))>=min(9,len(g.evaluate('X.C().on'))),' '.join(x[1:] for x in Q))
+        play(g,'n6');a=g.evaluate('X.q().t.id');g.evaluate(HIDE,True);g.evaluate(HIDE,False);g.wait_for_timeout(80);g.click('#hear');asks(g);b0=g.evaluate('X.q().t.id');g.evaluate(RIGHT);g.wait_for_timeout(20);asks(g);ck('a note left waiting comes back itself, then another',a==b0!=g.evaluate('X.q().t.id'))
+    if on('reset'): # each book alone, and only on a second tap
+        g=page(save='{"r":40,"n":50,"best":31,"book":"drone","lv":{"a1":25,"a6":16,"n1":35,"n2":20,"n3":19}}');start(g);lv=lambda:g.evaluate('JSON.parse(localStorage.chords1).lv');say=lambda:g.inner_text('#moved')
+        levels(g,'drone');ck('medals at 20, 30 and 35',g.evaluate("['m2','m0'].every((c,i)=>document.querySelector(`[data-l=\"${70+i}\"]`).className===c)&&document.querySelector('[data-l=\"72\"]').className===''&&document.querySelector('[data-l=\"73\"]').className==='lock'") and g.inner_text('#info ul').split()==['20','30','35'],g.inner_text('#info ul').split())
+        g.click('#menu .bk');g.wait_for_timeout(500);g.click('#split .bk');g.wait_for_timeout(500);g.click('[data-go=options]');g.wait_for_timeout(700);D='[data-wipe=drone]';H='[data-wipe=chords]';all5=lv()
+        g.click(D);g.wait_for_timeout(100);g.locator(D).scroll_into_view_if_needed();g.screenshot(path=TMP+'reset_ask.png');ck('one tap only asks',lv()==all5 and '3 drone levels' in say() and g.inner_text(D)=='Tap again',say())
+        g.click(H);ck('a tap on the other one starts its own question',lv()==all5 and g.inner_text(D)=='Reset drone' and '2 chord levels' in say(),say());g.wait_for_timeout(5300);ck('no second tap: nothing happens',lv()==all5 and g.inner_text(H)=='Reset chords' and 'Nothing' in say(),say())
+        g.dblclick(D);ck('a double tap only asks',lv()==all5 and g.inner_text(D)=='Tap again',say());g.set_input_files('#file',files=[{'name':'x.json','mimeType':'application/json','buffer':b'{"lv":{"a2":17}}'}]);g.wait_for_timeout(300);all5=lv();ck('loading a file takes the question back',all5.get('a2')==17 and g.inner_text(D)=='Reset drone');g.wait_for_timeout(5200);ck('and its answer stays','improved' in say(),say())
+        g.focus(D);[(g.keyboard.down('Enter'),g.wait_for_timeout(200)) for _ in range(6)];g.keyboard.up('Enter');ck('a held key only asks',lv()==all5 and g.inner_text(D)=='Tap again',say());g.wait_for_timeout(5200)
+        g.click(D);g.wait_for_timeout(700);g.click(D);ck('the drone alone is reset',lv()=={'a1':25,'a2':17,'a6':16} and g.inner_text(D)=='Reset drone',say());g.click(D);ck('nothing left to reset',say()=='Nothing to reset in drone.',say())
+        g.click('#options .bk');g.wait_for_timeout(500);levels(g,'drone');ck('the drone list starts over, at level 1',g.evaluate("document.querySelectorAll('.tiles button:not(.lock)').length")==1 and g.evaluate("document.querySelector('#roster [aria-pressed=true]').dataset.l")=='70',g.evaluate("[document.querySelectorAll('.tiles button:not(.lock)').length,document.querySelector('#roster [aria-pressed=true]').dataset.l,X.S.lv,X.S.book]"));g.click('#menu .bk');g.wait_for_timeout(500);g.evaluate("document.querySelector('[data-book=chords]').click()");g.wait_for_timeout(700);ck('the chord medals are still there',g.evaluate("document.querySelectorAll('.tiles .m0,.tiles .m2').length")==3)
+        g=page(save='{"book":"chords","r":40,"n":50,"lv":{"a1":25,"a6":16,"n1":35}}');start(g);g.click('[data-go=options]');g.wait_for_timeout(700);g.click(H);g.wait_for_timeout(700);g.click(H);ck('the chords alone are reset',lv()=={'n1':35} and g.evaluate('X.S.n')==50,say());g.reload();g.wait_for_timeout(500);ck('and stay so after a reload',lv()=={'n1':35})
     if on('long'): # what is alive after 10 answers and after 40 must be the same
         g=page();start(g);play(g,'n6');A=[]
         for n in range(40):

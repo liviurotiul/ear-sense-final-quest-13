@@ -193,7 +193,7 @@ h3 .jp{font-size:21px;color:#fff;background:#cf2418;padding:5px 5px 6px;border-r
     <div class="head"><h3><span class="cr" data-t="Sound">Sound</span></h3></div><div class="seg soundset"></div><div class="fxset"></div>
     <div class="head"><h3><span class="cr" data-t="Drone">Drone</span></h3></div><div class="seg" id="labels"></div><div id="cadset"></div><p class="note" style="margin-top:0">The cadence plays before each new key.</p>
     <div class="head"><h3><span class="cr" data-t="Score">Score</span></h3><button id="reset">Reset</button></div><p id="total" class="plain"></p>
-    <div class="head"><h3><span class="cr" data-t="Progress">Progress</span></h3></div><div class="seg"><button id="export">Save to file</button><button id="import">Load file</button></div><input type="file" id="file" accept=".json,application/json" hidden><p id="moved" class="plain" role="status">Carry your medals to another phone or browser.</p>
+    <div class="head"><h3><span class="cr" data-t="Progress">Progress</span></h3></div><div class="seg"><button id="export">Save to file</button><button id="import">Load file</button></div><div class="seg" style="margin-top:8px"><button data-wipe="chords">Reset chords</button><button data-wipe="drone">Reset drone</button></div><input type="file" id="file" accept=".json,application/json" hidden><p id="moved" class="plain" role="status">Carry your medals to another phone or browser.</p>
   </main>
 </div>
 <div id="split" hidden>
@@ -221,6 +221,7 @@ h3 .jp{font-size:21px;color:#fff;background:#cf2418;padding:5px 5px 6px;border-r
 .sw b{font:var(--pop);font-size:22px}
 .sw::after{content:"";flex:none;width:60px;height:30px;border:2px solid transparent;transform:skewX(-12deg);background:linear-gradient(#e9eef4,#8b96a3) 3px 50%/24px 20px no-repeat,linear-gradient(#14060a,#14060a) padding-box,var(--brz) border-box}
 .sw[aria-pressed=true]::after{background:linear-gradient(#fff,#d6dde6) 29px 50%/24px 20px no-repeat,var(--red) padding-box,var(--gold) border-box}
+#options .sure{background:var(--red) padding-box,var(--gold) border-box;color:#fff;text-shadow:0 1px 2px #000a}
 .note{color:var(--soft);font-size:15px;margin-top:12px;text-shadow:0 1px 3px #000,0 0 6px #000}
 #inv1,#time1{margin-top:20px}
 </style>

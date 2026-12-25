@@ -12,7 +12,7 @@ The game plays a chord and you have 3 seconds to name it. Around that simple exe
 
 - 70 levels in 9 chapters, from major and minor up to sevenths, ninths, slash chords and inversions
 - Drone practice: 20 levels in 6 chapters. A low note keeps humming, and you name the note played over it, as a number or as Do Re Mi. After every 5 right answers in a row a cadence blasts in a new key
-- Bronze, silver and gold medals for 15, 20 and 25 right answers in a row
+- Bronze, silver and gold medals for 15, 20 and 25 right answers in a row, or 20, 30 and 35 over the drone
 - A new flame colour every 5 in a row, up to 35
 - Free practice with any mix of 32 chord types, with or without the time limit
 - Piano, guitar and organ sounds
@@ -28,7 +28,7 @@ Learning to recognise chords, and notes within a key, by ear, quickly and withou
 
 It then runs fullscreen and works offline. On an iPhone, use **Share**, then **Add to Home Screen** in Safari.
 
-Medals are kept on the device. **Options > Progress** saves them to a file and loads them on another one.
+Medals are kept on the device. **Options > Progress** saves them to a file and loads them on another one. It can also reset the chords or the drone on their own.
 
 ## About
 
