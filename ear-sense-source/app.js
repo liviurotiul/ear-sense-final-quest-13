@@ -189,7 +189,7 @@ function bus(){
   return line}
 function vbus(){if(!vline){vline=ctx.createGain();vline.connect(ctx.destination)}return vline}
 // when a chord begins the effects stop, while the announcer's echo rings out quietly underneath
-function hush(quiet=true){const t=ctx.currentTime,off=(g,to,a,b)=>{g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(to,t+a);if(to)g.gain.linearRampToValueAtTime(0,t+b);setTimeout(()=>g.disconnect(),b*1000+150)};
+function hush(quiet=true){const t=ctx.currentTime,off=(g,to,a,b)=>{const v=g.gain.value;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(v,t);g.gain.linearRampToValueAtTime(to,t+a);if(to)g.gain.linearRampToValueAtTime(0,t+b);setTimeout(()=>g.disconnect(),b*1000+150)};
   if(line)off(line.out,0,.09,.1);if(vline&&quiet){off(vline,.22,.12,1.5);vline=null}line=null}
 const talking=()=>ctx?vend-ctx.currentTime:0; // seconds of words still to come
 function duck(to=.35){if(cur){const t=ctx.currentTime,g=cur.g.gain;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(to,t+.07)}}
@@ -199,9 +199,14 @@ const VO=window.VOICES||{},DRY=window.DRY||{},VB={};let vsrc=null,vend=0; // ven
 function voices(){let c=ctx;try{c=c||new OfflineAudioContext(1,1,48000)}catch(e){return}const next=()=>{const k=['title',...Object.keys(VO)].find(k=>VO[k]&&!(k in VB));if(!k)return;VB[k]=null;c.decodeAudioData(bytes(VO[k]).buffer,d=>{VB[k]=d},()=>{delete VB[k]});setTimeout(next,8)};next()}
 function say2(k,late=0){
   if(!S.voice||!ctx||!VB[k])return 0;const t=ctx.currentTime+late,s=ctx.createBufferSource(),g=ctx.createGain();
-  if(vsrc){try{vsrc.g.gain.setValueAtTime(vsrc.g.gain.value,ctx.currentTime);vsrc.g.gain.linearRampToValueAtTime(0,ctx.currentTime+.16);vsrc.s.stop(ctx.currentTime+.2)}catch(e){}}
+  if(vsrc){try{const v=vsrc.g.gain.value;vsrc.g.gain.cancelScheduledValues(ctx.currentTime);vsrc.g.gain.setValueAtTime(v,ctx.currentTime);vsrc.g.gain.linearRampToValueAtTime(0,ctx.currentTime+.16);vsrc.s.stop(ctx.currentTime+.2)}catch(e){}}
   s.buffer=VB[k];g.gain.value=.5;s.connect(g);g.connect(vbus());s.start(t);vsrc={s,g};vend=t+(DRY[k]||VB[k].duration);dip(late,vend-t);
   return VB[k].duration;
+}
+// at a milestone the explosions step back when the word ends, so that its echo is heard, and return for the finish
+function clearing(){
+  const o=bus().out.gain,g=vsrc.g.gain,e=vend;o.setValueAtTime(CAP,e-.12);o.linearRampToValueAtTime(CAP*.3,e);o.setValueAtTime(CAP*.3,e+.75);o.linearRampToValueAtTime(CAP,e+1);
+  g.setValueAtTime(.5,e-.08);g.linearRampToValueAtTime(.9,e+.08);
 }
 const any=(...a)=>a[Math.floor(Math.random()*a.length)];
 // files that come after the page: the song and the dragon
@@ -354,14 +359,27 @@ function crack(x,y){
   const v=document.createElement('div');v.id='crack';v.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" fill="none" aria-hidden="true"><g fill="#cfe0ff" opacity=".13">${g}</g><path d="${d}${e}" stroke="#000" stroke-width="5" opacity=".55"/><path d="${d}" stroke="#fff" stroke-width="2"/><path d="${e}" stroke="#d6e4ff" stroke-width="1.2" opacity=".9"/></svg>`;
   const old=$('crack');if(old)old.remove();document.body.append(v);setTimeout(()=>v.remove(),1150);
 }
+// Every fifth right answer in a row is a moment of its own: the next chord waits, and the show goes on in waves until then
+const HOLD=[0,1500,1900,1900,2500,2500,3100,3100],hold=n=>n&&n%5===0?calm?1500:HOLD[tier()]:0;
+function encore(n){
+  const h=hold(n),x=q,u=cur,t=tier(),k=Math.round((h-800)/600);if(!h||calm)return;
+  for(let i=1;i<=k;i++)setTimeout(()=>{
+    if(q!==x||cur!==u||!done||$('game').hidden||document.hidden||!FX.box)return;const W=innerWidth,[cx,ky,z]=FX.box.K,last=i===k,s=i%2?1:-1;
+    blast(cx+s*W*rnd(.16,.4),ky+rnd(-.9,.9)*z,.7+t*.1+(last?.35:0));blast(cx-s*W*rnd(.05,.42),FX.box.by+rnd(275,350)*FX.box.z,1+t*.08,true);
+    launch(16+t*5,()=>{const a=rnd(0,6.28),v=rnd(300,1300);return[cx,ky-z*.6,Math.cos(a)*v,Math.sin(a)*v,0,rnd(.4,.9),rnd(26,58),0,...FX.col[1]]});
+    launch(8+t*4,()=>[rnd(0,W),-20,rnd(-60,60),rnd(80,420),rnd(0,.35),rnd(.9,1.4),rnd(13,23),1,1,1,1]);
+    replay($('game'),'shake');buzz(last?[25,30,45]:20);
+    sfx(last?'boom2':'boom',0,rnd(.85,1.1),.55+t*.05);sfx(['coin','cash','jack','triple'][(i+t)%4],.05,rnd(.95,1.1),.8);sfx('kyuin',.12,.8+i*.14,.6);if(last)sfx('crash',.03,1,.7);
+  },100+i*600);
+}
 function impact(ok,perfect,up,medalWon,run=0){
-  const n=now(),old=FX.gem;FX.hit=n;FX.kind=ok?1:-1;if(FX.dirty||!FX.box)measure();
+  const n=now(),old=FX.gem;FX.hit=n;FX.kind=ok?1:-1;FX.ease=ok?Math.max(1,hold(C.streak)/1250):1;if(FX.dirty||!FX.box)measure();
   const [x,ky,z]=FX.box.K,y=ky-z*.6,[sx,sy]=FX.box.I,c=ok?FX.col[1]:[.62,.68,.9],W=innerWidth,E=FX.box.E;
   // an explosion in the simulation: place, radius, seconds, push
   const ti=tier(),wild=1+ti*.22;FX.boom=ok?up?[sx,sy,46+ti*6,.12,1500+ti*120]:[x,y,ti?30+ti*5:22,.08,ti?900+ti*110:700]:[x,y,24,.04,900];
   if(calm)return;
   $('game').style.setProperty('--sh',ok?.35+ti*.16:1+Math.min(1.2,run/20));$('verdict').style.setProperty('--pw',ok?1+ti*.022:1);
-  if(ok)replay($('flash'),'go');else crack(x,ky);
+  if(!ok)crack(x,ky);else if(n-FX.lum>.42){FX.lum=n;replay($('flash'),'go')}
   if(!ok||ti>1||up)replay($('game'),'shake');
   if(typeof blast==='function'){ // from 15 the background blows up, from 25 the foreground does
     const k=ok?up?ti>4?6:ti>2?3:1:[0,0,0,1,1,3,4,5][ti]:run>=25?5:run>=15?2:0;
@@ -400,10 +418,10 @@ function streak(hit,news){
   const up=hit&&n>0&&n%5===0&&n<=35,j=up&&lvl!==null?MED.findIndex(x=>x[0]===n):-1;
   if(up){
     const old=$('cut');if(old)old.remove();
-    const c=document.createElement('div');c.id='cut';const id=j>=0?'m'+j:'t'+t,jp=j>=0?MJ[j]:f[4];
+    const c=document.createElement('div'),show=Math.round(hold(n)*.66);c.id='cut';c.style.setProperty('--show',show+'ms');const id=j>=0?'m'+j:'t'+t,jp=j>=0?MJ[j]:f[4];
     c.innerHTML=`<svg class="eye" viewBox="0 0 840 190" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#eyes"/></svg><div class="nm">${j>=0?medal(j).replace('<svg','<svg class="md"'):''}<span class="jp" aria-hidden="true">${jp}</span><div style="--w:${Math.round(Math.min(AR[id]*62,420))}px"><span class="sr">${j>=0?MED[j][1]:f[0]}</span>${logo(id)}<small>${news||(j>=0?`${f[0]}, ${n} in a row`:`${n} in a row`)}</small></div></div>`;
-    $('streak').append(c);clearTimeout(cutT);cutT=setTimeout(()=>c.remove(),920);
-    const g=document.createElement('span');g.id='ghost';g.className='jp';g.ariaHidden='true';g.textContent=f[4];$('stage').prepend(g);setTimeout(()=>g.remove(),750);
+    $('streak').append(c);clearTimeout(cutT);cutT=setTimeout(()=>c.remove(),show);
+    const g=document.createElement('span');g.id='ghost';g.className='jp';g.ariaHidden='true';g.textContent=f[4];g.style.animationDuration=show*.85+'ms';$('stage').prepend(g);setTimeout(()=>g.remove(),show*.85);
   }
   wake();return{up,medal:j>=0};
 }
@@ -507,7 +525,7 @@ function clash(){ // the show before a level; a tap skips it
 let sel2n=0,hv='';
 function ready(){
   waiting=true;missed=0;opts();if(talking()>1.3||talking()<.2)say2('ready',.06);FX.zoom=now();
-  $('verdict').innerHTML=`<em class="jp" aria-hidden="true">始め</em><div class="word rdy"><span class="sr">READY</span>${logo('wY')}</div><span class="rate" style="animation-delay:0s">Level ${lvl+1}</span>`;sfx('go');auto(Math.max(950,S.voice&&ctx?(vend-ctx.currentTime)*1000+40:0));if(FX.box){launch(40,()=>{const a=rnd(0,6.28),v=rnd(300,1300);return[FX.box.K[0],FX.box.K[1],Math.cos(a)*v,Math.sin(a)*v,0,rnd(.3,.6),rnd(26,58),0,...FX.gem[1]]})}
+  $('verdict').className='';$('verdict').innerHTML=`<em class="jp" aria-hidden="true">始め</em><div class="word rdy"><span class="sr">READY</span>${logo('wY')}</div><span class="rate" style="animation-delay:0s">Level ${lvl+1}</span>`;sfx('go');auto(Math.max(950,S.voice&&ctx?(vend-ctx.currentTime)*1000+40:0));if(FX.box){launch(40,()=>{const a=rnd(0,6.28),v=rnd(300,1300);return[FX.box.K[0],FX.box.K[1],Math.cos(a)*v,Math.sin(a)*v,0,rnd(.3,.6),rnd(26,58),0,...FX.gem[1]]})}
 }
 const more=()=>{const o=$('opts');o.classList.toggle('more',o.scrollHeight-o.scrollTop-o.clientHeight>9)};
 function result(show){$('foot').classList.toggle('res',!!show);$('result').hidden=!show;if(show)$('result').innerHTML=show;FX.dirty=true}
@@ -525,16 +543,16 @@ function idle(){
   const v0=$('vs');if(v0)v0.remove();
   clearTimeout(autoT);autoF=null;waiting=paused=false;result();
   q=null;done=false;pick=null;shown=null;keys();opts();clock(LIMIT);
-  say('');$('verdict').textContent='';
+  say('');$('verdict').className='';$('verdict').textContent='';
 }
 function next(){
   if(C.on.length<2||(q&&!done))return;
-  if(beast)beast.stop();clearTimeout(autoT);autoF=null;waiting=paused=false;result();
+  if(beast)beast.stop();clearTimeout(autoT);autoF=null;waiting=paused=false;result();for(const i of ['cut','ghost']){const e=$(i);if(e)e.remove()} // a skipped pause leaves nothing over the clock
   const t=T[C.on[Math.floor(Math.random()*C.on.length)]],a=active(t),k=a[Math.floor(Math.random()*a.length)];
   let pc=0;if(C.root==='random'){do pc=Math.floor(Math.random()*12);while(pc===lastPc);lastPc=pc}
   const w=held[slot()];held[slot()]=null;let fit=false;
   if(w){fit=C.on.includes(w.t.id)&&active(w.t).includes(w.k);if(!fit){C.streak=0;save();streak()}} // settings that rule the waiting chord out end the run
-  q=shown=fit?w:build(t,k,pc);if(lvl===null)keepQ(q);q.list=choices(q.t.id);done=false;pick=null;FX.arp=0;say('');$('verdict').textContent='';keys();opts();clock(LIMIT);
+  q=shown=fit?w:build(t,k,pc);if(lvl===null)keepQ(q);q.list=choices(q.t.id);done=false;pick=null;FX.arp=0;say('');$('verdict').className='';$('verdict').textContent='';keys();opts();clock(LIMIT);
   gauge(false); // a full gauge starts over, under its new fire
   sound(q);t0=performance.now()+100+1000*(ctx.outputLatency||ctx.baseLatency||0);if(timed())tick(q,t0);
 }
@@ -545,13 +563,14 @@ function answer(id,k){
     if(lvl!==null&&C.streak>bestOf(lvl)){const was=lvl+1<LV.length&&isOpen(lvl+1);S.lv[LV[lvl].id]=C.streak;if(C.streak===MED[0][0]&&lvl+1<LV.length&&!was)news=`Level ${lvl+2} unlocked`}
   }else C.streak=0;save();score();clock(t?Math.max(0,LIMIT-took):0);
   const jw=FXW[fxw++%FXW.length],perfect=ok&&timed()&&took<1,e=streak(ok,news);
-  keys(q);impact(ok,perfect,e.up,e.medal,run);duck(ok?.4:.3);if(ok)payout(C.streak,e.up,e.medal);else{sfx('no');sfx('glass',.02);if(run>=5)sfx('down',.06);if(run>=15)sfx('boom',.02)}
+  keys(q);impact(ok,perfect,e.up,e.medal,run);duck(ok?.4:.3);if(ok){payout(C.streak,e.up,e.medal);encore(C.streak)}else{sfx('no');sfx('glass',.02);if(run>=5)sfx('down',.06);if(run>=15)sfx('boom',.02)}
   if(ok&&C.streak%5===4&&C.streak<35){sfx('reach',.1);sfx('kyuin',.3,.7);sfx('kyuin',.44,.8)}FX.cut=ok?e.up?3:perfect?2:1:0;if(e.up)FX.fly=now();
   // the announcer speaks only when the bar changes colour: a new flame or medal, or a burning run lost
-  if(e.up){const m=lvl===null?-1:MED.findIndex(x=>x[0]===C.streak);say2(m>=0?'m'+m:'t'+tier(),.1)}else if(!ok&&run>=5)say2('nani',.08);
+  if(e.up){const m=lvl===null?-1:MED.findIndex(x=>x[0]===C.streak);if(say2(m>=0?'m'+m:'t'+tier(),.1)&&S.fx)clearing()}else if(!ok&&run>=5)say2('nani',.08);
   buzz(ok?e.up?[20,40,60]:15:[50,40,50]);
   $('verdict').innerHTML=ok?`${SPIKE}<em class="jp${jw.length>3?' four':jw.length>2?' three':''}" aria-hidden="true">${jw}</em><div class="word ok"><span class="sr">RIGHT</span>${logo('wR')}</div>${timed()?`<span class="rate">${took.toFixed(2)} s <b>${perfect?'Perfect!':took<1.8?'Great!':'Good'}</b></span>`:''}`
     :`<div id="gloom"></div><em class="jp no${t?'':' four'}" aria-hidden="true">${t?'失敗':'時間切れ'}</em><div class="word no">${logo('wF')}${logo('wF')}<span class="sr">FAIL</span></div>`;
+  {const h=ok?hold(C.streak):0;$('verdict').className=h&&!calm&&lvl!==null?'mile':'';$('verdict').style.setProperty('--hold',h+'ms')}
   const bass=mod(q.notes[0],12),same=[];
   for(const i of C.on){const u=T[i];for(const x of active(u))if((u!==q.t||x!==q.k)&&fits(u,x))same.push(build(u,x,mod(bass-voice(u,x).lo,12)).label)}
   say(`<b>${t?'':'Time up: '}${q.label}</b>${q.names.join(' ')}${same.length?`<br>Same sound as ${same[0]}`:''}`);
@@ -561,7 +580,7 @@ function answer(id,k){
     const bite=!ok&&missed<3&&(run>=5||!bitten)?dragon('bite',BITE):0;if(bite)bitten=true;
     if(!ok&&run>=MED[0][0]){const f=()=>summary(run);f.card=true;auto(bite?bite.cover+40:1300,f)}
     else if(missed>=3){missed=0;paused=true;$('msg').innerHTML+='<br>Paused'}
-    else auto(ok?e.up&&S.voice&&vend?Math.max(850,(vend-ctx.currentTime)*1000+40):850:bite?bite.end+1150:1900); // a shout may finish; after the bite there is time to read the answer
+    else auto(ok?Math.max(850,hold(C.streak),e.up&&S.voice&&vend?(vend-ctx.currentTime)*1000+40:0):bite?bite.end+1150:1900); // a shout may finish; after the bite there is time to read the answer
   }
   opts();
 }

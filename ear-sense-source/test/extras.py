@@ -1,5 +1,5 @@
 """Checks for the dragon, the announcer's manners, the song, questions left behind and saved progress.
-python extras.py [part ...]   parts: voices hold holdfree dodge shouts quiet broken move play bite song offline. Needs the packed site in the folder above (pack.py)."""
+python extras.py [part ...]   parts: voices hold holdfree dodge shouts quiet broken move play bite song offline loop pause. Needs the packed site in the folder above (pack.py)."""
 import functools,http.server,json,os,sys,threading
 from shot import load,serve,ROOT,TMP
 from playwright.sync_api import sync_playwright
@@ -109,4 +109,21 @@ with sync_playwright() as p:
         m=g.evaluate("fetch('manifest.webmanifest').then(r=>r.json())");ck('manifest fullscreen',m['display']=='fullscreen' and all(g.evaluate("s=>fetch(s).then(r=>r.ok)",i['src']) for i in m['icons']))
         c.set_offline(True);g.reload();g.wait_for_timeout(1500);ck('opens offline, dragon and song included',g.is_visible('#title') and g.evaluate('!!window.DRAGON_TALL&&!!window.SONG'));c.set_offline(False)
         sw['v']=1;g.reload();g.wait_for_function("caches.keys().then(k=>k.length===1&&k[0].includes('-new'))",timeout=20000);ck('a new release replaces the old',True)
+    if on('loop'): # explosions must not start extra drawing loops: that made the game crawl after a long run, until a reload
+        b2=p.chromium.launch(args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']);g=b2.new_page(viewport={'width':200,'height':360});g.on('pageerror',lambda e:E.append(str(e)))
+        g.add_init_script("{const r=requestAnimationFrame.bind(window);window.LOOPS=[];let n=0,at=0;window.requestAnimationFrame=f=>r(t=>{if(f.name==='loop'){if(t===at)n++;else{if(at)LOOPS.push(n);n=1;at=t}}f(t)})}")
+        g.route('**/*',serve(src,False));g.goto('http://x.test/');g.wait_for_function("X.shader()==='ok'&&X.FX.up",timeout=60000);g.click('#title',position={'x':20,'y':20});g.evaluate('X.setScale(.3)');g.evaluate('X.begin(0,true)');asks(g)
+        n=0
+        for k in range(6):g.evaluate("()=>{X.C().streak=32;for(let i=0;i<3;i++)X.FX.todo.unshift([0,100,200,1,i%2])}");g.wait_for_function("!X.FX.todo.some(o=>o[0]===0)",timeout=20000);n+=3
+        g.evaluate('LOOPS.length=0');g.wait_for_function('LOOPS.length>6',timeout=30000);L=g.evaluate('LOOPS');ck(f'one drawing loop after {n} explosions',max(L)==1,L[:8]);b2.close()
+    if on('pause'): # every fifth right answer waits a little longer, the higher the longer, and the word echoes
+        g=page();g.wait_for_function('X.VB.t6&&X.VB.m1');g.evaluate('X.begin(0,true)');asks(g);W=[]
+        for st in(3,4,9,14,19,24,29,34):
+            asks(g);g.evaluate(f'X.C().streak={st}');W.append(round(g.evaluate("async()=>{const c=X.q(),t=performance.now();document.querySelector(`[data-o=\"${c.t.id}\"]`).click();while(X.q()===c)await new Promise(r=>setTimeout(r,8));return performance.now()-t}")))
+        ck('pauses at 4, 5, 10, 15, 20, 25, 30, 35',all(abs(a-b)<140 for a,b in zip(W,(860,1510,1910,1910,2510,2510,3110,3110))),W);ck('nothing of the show is left on the next chord',g.evaluate("document.querySelector('#verdict').className===''&&!document.querySelector('#cut')&&!document.querySelector('#ghost')"))
+        ck('the echo outlasts the word by over a second',g.evaluate("['t1','t2','t3','t4','t5','t6','t7','m0','m1','m2'].every(k=>X.VB[k].duration-DRY[k]>1)"))
+        asks(g);g.evaluate('X.C().streak=29');g.evaluate(RIGHT);g.wait_for_timeout(500);g.click('#stage',position={'x':8,'y':8});g.wait_for_timeout(100);ck('a tap still skips the pause',not g.evaluate('X.done()'));ck('a skipped pause leaves the clock free',g.evaluate("!document.querySelector('#cut')&&!document.querySelector('#ghost')"))
+        g=page(save='{"on":["maj","min"],"streak":29,"timed":false}');g.wait_for_function('X.VB.t6');g.evaluate('X.begin(null)');g.wait_for_timeout(300)
+        if not g.evaluate('!!X.q()'):g.click('#hear')
+        asks(g);g.evaluate(RIGHT);g.wait_for_timeout(450);g.click('#keys');g.evaluate('SAID.length=0');g.wait_for_timeout(2300);ck('practice: comparing chords stops the explosions',g.evaluate("SAID.filter(s=>[X.fxs.boom,X.fxs.boom2,X.fxs.kyuin].includes(s[4])).length")==0)
     print('page errors',E);b.close()

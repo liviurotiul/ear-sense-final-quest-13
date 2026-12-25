@@ -10,8 +10,8 @@ os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SR=32000
 KEEP='title sel1 sel2 sel3 lock go1 go2 go3 nx ready t1 t2 t3 t4 t5 t6 t7 m0 m1 m2 nani win0 win1 win2 play1 play2'.split()
 # wet level, reverb time, echo level, echo gap, echo feedback
-BIG={f't{i}':(.30+.035*i,1.1+.2*i,.26+.03*i,.21,.34+.03*i) for i in range(1,8)}
-BIG|={f'm{i}':(.42+.05*i,1.7+.3*i,.34+.04*i,.23,.42+.04*i) for i in range(3)}
+BIG={f't{i}':(.30+.035*i,1.1+.2*i,.50+.035*i,.30,.46+.025*i) for i in range(1,8)}
+BIG|={f'm{i}':(.42+.05*i,1.7+.3*i,.62+.05*i,.32,.54+.03*i) for i in range(3)}
 BIG|={'title':(.34,2.2,.2,.24,.35),'nani':(.4,1.8,.42,.2,.5),**{f'win{i}':(.34,1.9,.22,.24,.35) for i in range(3)}}
 def ffmpeg():
     n=shutil.which('ffmpeg')
@@ -44,6 +44,8 @@ def room(x,k,rng):
             d=sosfilt(butter(1,5200,'low',fs=SR,output='sos'),d);a=int(gap*(i+1)*SR);g=ec*fb**i;m=min(len(d),L-a)
             if m<=0 or g<.01:break
             e[a:a+m,i%2]+=d[:m]*g;e[a:a+m,1-i%2]+=d[:m]*g*.35
+        if k[0] in 'tm' and k!='title':  # the repeats wait under the word and come up when it ends, so both stay clear
+            up=np.clip((np.arange(L)/SR-(len(x)/SR-.42))/.18,0,1);e*=(.35+.65*up)[:,None]
     h=hall(rt,rng)
     for c in(0,1):y[:,c]+=e[:,c];r=fftconvolve(send+0,h[:,c]);r2=fftconvolve(e[:,c],h[:,c]);m=min(L,len(r));y[:m,c]+=wet*r[:m];m=min(L,len(r2));y[:m,c]+=wet*.6*r2[:m]
     lvl=np.abs(y).max(1);on=np.where(lvl>lvl.max()*.004)[0][-1];y=y[:min(L,on+int(.05*SR))];f=int(.12*SR);y[-f:]*=np.linspace(1,0,f)[:,None]

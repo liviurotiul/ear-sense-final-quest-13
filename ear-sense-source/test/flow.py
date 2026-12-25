@@ -8,7 +8,7 @@ with sync_playwright() as p:
     g.add_init_script("""const cs=AudioBufferSourceNode.prototype.start;window.ST=[];AudioBufferSourceNode.prototype.start=function(...a){const d=this.buffer.getChannelData(0);let m=0;for(const x of d)m=Math.max(m,Math.abs(x));ST.push([performance.now(),this.buffer.duration,m]);return cs.apply(this,a)}""")
     g.route('**/*',serve(src))
     g.goto('http://x.test/',wait_until='domcontentloaded')
-    def chords():return [x for x in g.evaluate('ST') if 2.1<x[1]<5.5]
+    def chords():return [x for x in g.evaluate('ST') if 2.3<x[1]<5.5]
     g.wait_for_timeout(300);print('title waits:',g.is_visible('#press'),g.is_visible('#cmds'));g.click('#title');g.wait_for_timeout(400)
     for k,v in (('options','#options'),('practice','#setup'),('levels','#menu')):
         g.click(f'#cmds [data-go={k}]');g.wait_for_timeout(600);print(k,'opens:',g.is_visible(v),end='  ')
@@ -19,7 +19,7 @@ with sync_playwright() as p:
     for n in range(36):
         g.wait_for_function('X.q()&&!X.done()')
         g.evaluate("""()=>{window.ans=performance.now();document.querySelector(`[data-o="${X.q().t.id}"]`).click()}""")
-        c=len(chords());g.wait_for_function(f'ST.filter(x=>x[1]>2.1&&x[1]<5.5).length>{c}');gaps.append(round(chords()[-1][0]-g.evaluate('ans')))
+        c=len(chords());g.wait_for_function(f'ST.filter(x=>x[1]>2.3&&x[1]<5.5).length>{c}');gaps.append(round(chords()[-1][0]-g.evaluate('ans')))
     print('gap after RIGHT, ms: min',min(gaps),'max',max(gaps),'| on new flames:',[gaps[i] for i in range(4,36,5)])
     print('streak',g.evaluate('X.C().streak'),'saved',g.evaluate('JSON.parse(localStorage.chords1).lv'))
     # leave it: time out at 3 s
@@ -32,4 +32,4 @@ with sync_playwright() as p:
     # leave mid-question, nothing keeps playing
     g.click('#back');c=len(chords());g.wait_for_timeout(4000);print('quiet after leaving:',len(chords())==c,g.is_visible('#menu'))
     g.go_back();g.wait_for_timeout(300);print('browser back ok:',g.evaluate('location.hash'),g.evaluate("['title','menu','setup','options'].filter(i=>!document.getElementById(i).hidden)"))
-    print('loudest chord',max(x[2] for x in chords()),'loudest hit',max(x[2] for x in g.evaluate('ST') if not 2.1<x[1]<5.5),'errors',errs)
+    print('loudest chord',max(x[2] for x in chords()),'loudest hit',max(x[2] for x in g.evaluate('ST') if not 2.3<x[1]<5.5),'errors',errs)

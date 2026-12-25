@@ -240,11 +240,11 @@ h3 .jp{font-size:21px;color:#fff;background:#cf2418;padding:5px 5px 6px;border-r
 #reach{position:absolute;right:-6px;bottom:71px;color:#fff;background:#d81f14;padding:5px 8px;transform:rotate(-8deg);font-size:19px;box-shadow:0 0 0 2px #ffe08a,0 0 0 4px #000;animation:pop .3s cubic-bezier(.2,1.6,.4,1),lamp .25s .3s linear infinite alternate}
 @keyframes lamp{from{filter:brightness(1.4)}to{filter:brightness(.7)}}
 /* a new flame or medal: eyes, then the name, over the clock and gauge only, gone before the next chord needs them */
-#cut{position:absolute;left:calc(50% - 50vw - 30px);right:calc(50% - 50vw - 30px);top:-50px;height:158px;z-index:10;pointer-events:none;overflow:hidden;transform:skewY(-4deg);animation:cut .92s both;background:#000;border-block:4px solid #fff;box-shadow:0 0 0 3px #000,0 0 40px 6px var(--f1)}
-#cut .eye{position:absolute;left:max(0px,50% - 460px);width:min(100%,920px);top:0;height:104px;animation:pan .92s cubic-bezier(.1,.9,.3,1) both}
+#cut{position:absolute;left:calc(50% - 50vw - 30px);right:calc(50% - 50vw - 30px);top:-50px;height:158px;z-index:10;pointer-events:none;overflow:hidden;transform:skewY(-4deg);animation:cut var(--show,.92s) both;background:#000;border-block:4px solid #fff;box-shadow:0 0 0 3px #000,0 0 40px 6px var(--f1)}
+#cut .eye{position:absolute;left:max(0px,50% - 460px);width:min(100%,920px);top:0;height:104px;animation:pan var(--show,.92s) cubic-bezier(.1,.9,.3,1) both}
 #cut::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(#0000 38%,var(--f1) 68%,#000)}
 #cut::after{content:"";position:absolute;inset:0 -300px;z-index:1;background:repeating-linear-gradient(92deg,#fff0 0 41px,#fff8 43px,#fff0 46px 97px,#fff5 99px,#fff0 101px 150px);mix-blend-mode:screen;animation:rush .3s linear infinite}
-#cut .nm{position:absolute;z-index:2;left:42px;right:42px;bottom:3px;height:84px;display:flex;align-items:center;justify-content:center;gap:8px;animation:slide .92s cubic-bezier(.05,.9,.3,1) both}
+#cut .nm{position:absolute;z-index:2;left:42px;right:42px;bottom:3px;height:84px;display:flex;align-items:center;justify-content:center;gap:8px;animation:slide var(--show,.92s) cubic-bezier(.05,.9,.3,1) both}
 #cut .nm .jp{font-size:62px;color:#fff;text-shadow:3px 3px 0 #000,-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000;white-space:nowrap}
 #cut .nm>div{flex:0 1 auto;width:var(--w)}#cut .lg{width:100%}
 #cut small{display:block;font:700 15px/1.1 "Barlow Semi Condensed",sans-serif;color:#fff;text-align:center;text-shadow:0 0 4px #000,0 1px 2px #000,0 0 4px #000}
@@ -263,6 +263,14 @@ h3 .jp{font-size:21px;color:#fff;background:#cf2418;padding:5px 5px 6px;border-r
 #verdict .word{position:relative;width:100%}
 #game.lots #verdict{width:min(70%,360px)}
 #verdict .ok,#verdict .rdy{animation:slam .2s cubic-bezier(.2,1.2,.4,1)}
+/* a milestone: RIGHT keeps beating and leaves with a leap when the next chord is due */
+#verdict.mile .ok{animation:slam .2s cubic-bezier(.2,1.2,.4,1),mile calc(var(--hold) - .2s) .2s linear both}
+@keyframes mile{0%{transform:none}7%{transform:scale(1.1) rotate(-1.500deg)}18%{transform:none}28%{transform:scale(1.08) rotate(1.200deg)}40%{transform:none}50%{transform:scale(1.06) rotate(-1deg)}62%{transform:none}90%{transform:scale(1.05);opacity:1}100%{transform:scale(1.7);opacity:0}}
+#verdict.mile em{animation:ink .24s cubic-bezier(.1,1.1,.3,1),milej calc(var(--hold) - .24s) .24s linear both}
+@keyframes milej{0%{transform:rotate(-8deg)}90%{transform:rotate(-3deg) scale(1.14);opacity:1}100%{transform:rotate(-3deg) scale(1.9);opacity:0}}
+#verdict.mile #spike{animation:ink .2s ease-out,miles calc(var(--hold) - .2s) .2s linear both}
+@keyframes miles{from{opacity:.95}90%{transform:rotate(14deg) scale(1.18);opacity:.95}to{transform:rotate(16deg) scale(1.6);opacity:0}}
+#verdict.mile .rate{animation:rise .5s cubic-bezier(.1,1.2,.3,1) both .06s,gone .2s calc(var(--hold) - .32s) linear forwards}@keyframes gone{to{opacity:0}}
 #verdict .no{width:86%;margin-inline:auto}
 #verdict .no .lg:nth-child(1){clip-path:polygon(-5% -9%,105% -9%,105% 34%,-5% 66%);animation:up .5s cubic-bezier(.2,1,.3,1) both}
 #verdict .no .lg:nth-child(2){position:absolute;inset:0;clip-path:polygon(-5% 67%,105% 35%,105% 109%,-5% 109%);animation:dn .5s cubic-bezier(.2,1,.3,1) both}

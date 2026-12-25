@@ -2,7 +2,7 @@
    The fire is a small fluid simulation: heat rises, swirls, cools and burns out.
    Order of a frame: simulate air and heat, blur a glow, paint the storm now and then, compose the scene.
    The scenery is drawn once (arena.py). Whatever is pure green in it is heat: the scene shader gives it the flame colours. */
-const FX={hit:-9,kind:1,zoom:-9,play:-9,arp:0,vis:0,want:0,pow:0,col:[1,2,3].map(i=>rgb(F[1][i])),gem:ICE.map(rgb),dirty:true,box:null,boom:[0,0,0,0,0],by:null,ds:1.2,ct:0,jet:[0,0,1,0],fly:-9,cut:0,ln:[120,60,1],lt:-9,nl:0,eye:[0,0],look:null,seen:-9,bl:[],todo:[],lit:-9,lum:-9,shake:0};
+const FX={ease:1,hit:-9,kind:1,zoom:-9,play:-9,arp:0,vis:0,want:0,pow:0,col:[1,2,3].map(i=>rgb(F[1][i])),gem:ICE.map(rgb),dirty:true,box:null,boom:[0,0,0,0,0],by:null,ds:1.2,ct:0,jet:[0,0,1,0],fly:-9,cut:0,ln:[120,60,1],lt:-9,nl:0,eye:[0,0],look:null,seen:-9,bl:[],todo:[],lit:-9,lum:-9,shake:0};
 function rang(){FX.play=now()+.1+(ctx.outputLatency||0)}
 // One mood for the title and one for each chapter: a row of numbers the shaders mix, never a shader of its own.
 // sky top, middle, horizon | cloud flat tone, cloud lit edge | rifts and bolts | face of the sun | land: tone, highlight | haze | heat: outer, middle, core | the dragon's fire
@@ -307,8 +307,8 @@ let back=null,front=null,petals=null,parts=null,quad=null,PR=null,TX=null,raf=0,
 // Every device starts with the best. The game steps down only when the device can't keep up, and remembers that until the next day
 const LADDER=[[1.35,12,4,2,75],[1.35,12,4,2,60],[1.15,12,4,2,60],[.95,10,4,1.5,60],[.7,6,4,1.5,60],[.7,6,4,1.5,30]],DAY=Math.floor(Date.now()/864e5);
 let scale=1,iters=12,skyE=4,ptS=2,fps=60,lad=0,refresh=17,lastF=0,lastD=0,seen=0,late=0,bad=0,lag=0,beat=0,gaps=[];
-function quality(n,keep){lad=Math.max(0,Math.min(5,n));[scale,iters,skyE,ptS,fps]=LADDER[lad];scale=Math.min(scale,devicePixelRatio||1);seen=late=bad=lag=0;if(keep)try{localStorage.setItem('chords1fx',JSON.stringify([lad,DAY]))}catch(e){}}
-{let n=0;try{const[l,d]=JSON.parse(localStorage.getItem('chords1fx'))||[];if(l>n)n=d===DAY?l:l-1}catch(e){}quality(n)}
+function quality(n,keep){lad=Math.max(0,Math.min(5,n));[scale,iters,skyE,ptS,fps]=LADDER[lad];scale=Math.min(scale,devicePixelRatio||1);seen=late=bad=lag=0;if(keep)try{localStorage.setItem('chords1fx',JSON.stringify([lad,DAY,2]))}catch(e){}}
+{let n=0;try{const[l,d,v]=JSON.parse(localStorage.getItem('chords1fx'))||[];if(v===2&&l>n)n=d===DAY?l:l-1}catch(e){}quality(n)}
 const T0=now(),clk=()=>now()-T0;
 // a pair of images that take turns being read and written
 function target(w,h,half,two){
@@ -444,7 +444,7 @@ function draw(){
   const N=TX.N,G=[b.W/2-200*b.z,FX.by,b.z,0];
   FX.ds+=dt*(.3+P*.42);FX.ct+=dt*(6+P*22);
   // lightning: never twice within 1.2 s, nor on top of a blast; each flash is one soft swell
-  if(calm)FX.lt=n-.12;else if((n>FX.nl||n-FX.zoom<.1&&n-FX.lt>1.2)&&n-FX.lum>.42){FX.lum=n;FX.ln=Math.random()<.5?[rnd(20,130),rnd(10,110),rnd(0,90)]:[rnd(270,380),rnd(290,390),rnd(0,90)];FX.lt=n;FX.nl=n+1.2+rnd(.8,5.5)*(1.15-P*.8)/nu(4);skyN=0}
+  if(calm)FX.lt=n-.12;else if(n>FX.nl&&n-FX.lum>.42||n-FX.zoom<.1&&n-FX.lt>1.2&&(n-FX.lum>.42||FX.lum===FX.zoom)){FX.lum=n;FX.ln=Math.random()<.5?[rnd(20,130),rnd(10,110),rnd(0,90)]:[rnd(270,380),rnd(290,390),rnd(0,90)];FX.lt=n;FX.nl=n+1.2+rnd(.8,5.5)*(1.15-P*.8)/nu(4);skyN=0}
   const la=n-FX.lt,LF=la<.9?Math.min(1,la*16)*Math.exp(-la*4.5)*(b.play?1:.8):0;
   const hk=n-FX.hit,rage=calm?.2:Math.min(1.6,(hk<2?Math.exp(-hk*(FX.kind<0?1.3:3))*1.5:0)+GL*.35+P*.3+LF*.3+nu(8)),lk=FX.look&&n-FX.seen<5?[(FX.look[0]-b.W/2)/b.z/200,(FX.look[1]-FX.by)/b.z/260-.95]:[Math.sin(t*.43)*.9,Math.sin(t*.31)*.5+.3];
   for(const j of [0,1])FX.eye[j]+=(Math.max(-1,Math.min(1,lk[j]))*[17,4][j]-FX.eye[j])*(calm?1:.1);
@@ -458,7 +458,7 @@ function draw(){
   const la2=n-FX.lit,FB=la2<1?Math.min(1,la2*22)*Math.exp(-la2*6)*Math.min(1.3,.5+FX.lx[2]*.45):0;
   const w=Math.round(b.W*scale),h=Math.round(b.H*scale);if(back.cv.width!==w||back.cv.height!==h){back.cv.width=w;back.cv.height=h}
   g.viewport(0,0,w,h);
-  pass('SCENE',null,{R,T:t,G,LD:Math.max(0,Math.log2(2/(b.z*scale))),RK:rocks(t,b),K:[...b.K,b.play?FX.vis:0],W,P,GL,H:calm?9:Math.min(9,n-FX.hit),HK:FX.kind,Z:calm?9:Math.min(9,n-FX.zoom),L:calm?9:i,E:b.E,M:b.play?1:0,BO:calm?0:ti>=6?2:ti>=4?1:0,FLY:ff?1:0,SL:calm?0:FX.cut,A,B,C,U:FX.gem[0],Q:FX.gem[1],S:[...b.S,0],LF,EY:[...FX.eye,rage,nu(7)],GR:[...hu(7),nu(0)],GH:[...hu(8),0],FG:[...hu(9),nu(1)],WX:[calm?0:nu(5),nu(6),ma===6?1.1:ma===8?.6:0],BL:bl,BN:bn,FB,LB:[...(FX.lx||[0,0]).slice(0,2),calm?0:FX.shake]},{D:TX.D.a.t,L0:TX.S.a.t,L1:layers[0],L2:layers[1],L3:TX.G.a.t,L5:TX.F.a.t,L6:layers[3],N:N.a.t});
+  pass('SCENE',null,{R,T:t,G,LD:Math.max(0,Math.log2(2/(b.z*scale))),RK:rocks(t,b),K:[...b.K,b.play?FX.vis:0],W,P,GL,H:calm?9:Math.min(9,(n-FX.hit)/FX.ease),HK:FX.kind,Z:calm?9:Math.min(9,n-FX.zoom),L:calm?9:i,E:b.E,M:b.play?1:0,BO:calm?0:ti>=6?2:ti>=4?1:0,FLY:ff?1:0,SL:calm?0:FX.cut,A,B,C,U:FX.gem[0],Q:FX.gem[1],S:[...b.S,0],LF,EY:[...FX.eye,rage,nu(7)],GR:[...hu(7),nu(0)],GH:[...hu(8),0],FG:[...hu(9),nu(1)],WX:[calm?0:nu(5),nu(6),ma===6?1.1:ma===8?.6:0],BL:bl,BN:bn,FB,LB:[...(FX.lx||[0,0]).slice(0,2),calm?0:FX.shake]},{D:TX.D.a.t,L0:TX.S.a.t,L1:layers[0],L2:layers[1],L3:TX.G.a.t,L5:TX.F.a.t,L6:layers[3],N:N.a.t});
   const em=W?B:mix3(B,C,.15);const rk=Math.max(nu(9),b.play&&ti>1?ti*3-2:0);if(rk>=1)petals.draw(b.W,b.H,scale,t,Math.min(18,rk|0),200,em);
   petals.draw(b.W,b.H,scale,t,Math.min(200,Math.round((b.play?34+P*60:34)*nu(10)*Math.abs(mk*2-1)*Math.min(2,Math.sqrt(b.W/390)))),0,em);
   if(!FX.up&&layers.ok===4){FX.up=1;document.documentElement.classList.add('gl')}
@@ -477,7 +477,8 @@ function storm(n,ti){
 }
 const mix3=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
 function loop(time){
-  raf=0;if(document.hidden||!back)return;
+  if(document.hidden||!back){raf=0;return}
+  raf=requestAnimationFrame(loop); // booked first: a blast inside draw() calls wake(), which would otherwise start a second loop that never ends
   const play=!$('game').hidden,d=time-lastF,want=1000/(beast||!play&&$('pt').hidden?30:fps);lastF=time;
   if(d<250&&gaps.push(d)>39){refresh=Math.max(4,Math.min(17,gaps.sort((a,b)=>a-b)[8]));gaps=[]} // how often this screen shows a picture: 60, 90, 120 times a second
   const every=Math.max(1,Math.round(want/refresh));
@@ -486,7 +487,6 @@ function loop(time){
     // ease off on slower phones: when a third of the pictures come late for two seconds or more. One hitch is not a reason, nor is loading. Two steps at once when it takes twice as long as it should
     if(time<9000||beast)seen=late=bad=lag=0;else{lag+=Math.min(gap,250);if(gap>Math.max(want*1.18,every*refresh*1.25))late++;if(++seen>23){bad=late>8?bad+1:0;if(bad>2&&lad<5)quality(lad+(lag<far&&(lad||Math.round(1000/60/refresh)>every)?1:2),true);seen=late=lag=0}}
   }
-  raf=requestAnimationFrame(loop);
 }
 addEventListener('resize',()=>{VW=innerWidth;VH=innerHeight});
 function wake(){FX.dirty=true;if(!back)return;if(calm){requestAnimationFrame(draw);return}if(!raf)raf=requestAnimationFrame(loop)}
