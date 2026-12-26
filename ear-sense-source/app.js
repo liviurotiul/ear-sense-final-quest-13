@@ -26,13 +26,17 @@ const P={'Major and minor':['maj','min'],'Triads':['maj','min','dim','aug'],'Tri
 let S={on:['maj','min','dim','aug'],inv:false,invs:[1,2,3],name:false,root:'random',sound:'piano',r:0,n:0,streak:0,best:0,timed:true,fx:true,voice:true,drums:true,label:'num',cad:true,book:'chords',lv:{}};
 try{const o=JSON.parse(localStorage.getItem('chords1'));if(o)for(const k in S){const a=S[k],b=o[k];if(b!==null&&b!==undefined&&typeof a===typeof b&&Array.isArray(a)===Array.isArray(b))S[k]=b}S.on=S.on.filter(i=>ids.includes(i));S.invs=S.invs.filter(i=>i>0&&i<4)}catch(e){}
 S.best=Math.max(S.best,S.streak);
-if(S.book!=='drone')S.book='chords';
+if(!['drone','moves'].includes(S.book))S.book='chords';
 const save=()=>{try{localStorage.setItem('chords1',JSON.stringify(S))}catch(e){}};
 
 // single notes over a drone: one type for each step above the key note, named by number or by syllable
 const STEP=['1','b2','2','b3','3','4','#4','5','b6','6','b7','7'],DO=['Do','Re♭','Re','Mi♭','Mi','Fa','Fa♯','Sol','La♭','La','Ti♭','Ti'];
 const nm=s=>S.label==='do'?DO[s]:pretty(STEP[s]),MAJ=SC,MIN=[0,2,3,5,7,8,10];
 STEP.forEach((x,s)=>{const d=[deg(x)];T['~'+s]={id:'~'+s,suf:'',d,tones:d,get name(){return nm(s)}}});
+
+// chords by their number in a key: steps from home, the chord, and for a slash chord which of its notes the bass has (1 the third, 2 the fifth)
+const NR={I:[0,'maj'],ii:[2,'min'],iii:[4,'min'],IV:[5,'maj'],V:[7,'maj'],vi:[9,'min'],'vii°':[11,'dim'],'V/3':[7,'maj',1],'I/3':[0,'maj',1],'I/5':[0,'maj',2],'IV/3':[5,'maj',1],'ii/3':[2,'min',1]};
+for(const n in NR){const[s,c,b=0]=NR[n];T['^'+n]={id:'^'+n,name:n,suf:T[c].suf,d:T[c].d,tones:T[c].d,s,c,b}}
 
 /* ---------- levels ---------- */
 // Chapters of steps: name, badge, chords, then [id, inversions] per level.
@@ -100,12 +104,18 @@ const DR=[
 const dl=x=>x.replace(/\{(\d+)\}/g,(m,s)=>nm(+s));
 const LV=CH.flatMap(([ch,st],k)=>st.flatMap(([name,tag,on,vs])=>vs.map(([id,v])=>({book:'chords',ch,k,c:k,id,name,tag,on:ids.filter(i=>on.includes(i)),inv:!!v,invs:v||[],how:vs.length<2?'No inversions':invText(v)}))));
 DR.forEach(([ch,c,ls],k)=>ls.forEach(([id,name,tag,on,minor])=>LV.push({book:'drone',ch,k,c,id,get name(){return dl(name)},get tag(){return dl(tag)},on:on.map(s=>'~'+s),steps:true,minor:!!minor,wide:k===5,inv:false,invs:[],how:k===5?'Two octaves':on.length+' notes'})));
-const BOOKS={chords:CH.map(([ch],k)=>[ch,k,'c'+k]),drone:DR.map(([ch,c],k)=>[ch,c,'k'+k])}; // name, colours, lettering
+// Progressions: per level its id, the numbers in play, and the new one among them. A number comes twice: as blocks, then as a band would play it
+const MOVES=[
+ ['Major',4,[['r1','r2','I IV V'],['r3','r4','I IV V vi','vi'],['r5','r6','I ii IV V vi','ii'],['r7','r8','I ii iii IV V vi','iii'],['r9','r10','I ii iii IV V vi vii°','vii°']]],
+ ['Slash chords',7,['V/3','I/3','I/5','IV/3','ii/3'].map((x,i,a)=>['','r'+(11+i),'I ii iii IV V vi vii° '+a.slice(0,i+1).join(' '),x])]
+];
+MOVES.forEach(([ch,c,ls],k)=>ls.forEach(([a,b,on,fresh])=>[a,b].forEach((id,j)=>id&&LV.push({book:'moves',ch,k,c,id,name:fresh?'Add '+fresh:on,tag:fresh?'+'+fresh:on,on:on.split(' ').map(x=>'^'+x),moves:k?'slash':j?'band':'block',fresh,inv:false,invs:[],how:k?'Moving bass':j?'Band style':'Root position'}))));
+const BOOKS={moves:MOVES.map(([ch,c],k)=>[ch,c,'k'+(k+6)]),chords:CH.map(([ch],k)=>[ch,k,'c'+k]),drone:DR.map(([ch,c],k)=>[ch,c,'k'+k])}; // name, colours, lettering
 for(const b in BOOKS)LV.filter(l=>l.book===b).forEach((l,i)=>l.n=i+1);
 const after=i=>LV[i+1]&&LV[i+1].book===LV[i].book?i+1:-1; // the level that follows, in the same book
 const MED=[['Bronze','#f0b483','#8a4a1c'],['Silver','#f4f7fa','#7d8894'],['Gold','#ffe682','#b87708']];
-const AT={chords:[15,20,25],drone:[20,30,35]},at=i=>AT[LV[i].book]; // right answers in a row for each medal: multiples of 5, up to 35
-const LIMIT=3;
+const AT={chords:[15,20,25],drone:[20,30,35],moves:[5,10,15]},at=i=>AT[LV[i].book]; // right answers in a row for each medal: multiples of 5, up to 35
+const LIMIT=3,limit=()=>C.moves?15:LIMIT;
 const bestOf=i=>S.lv[LV[i].id]||0,won=i=>bestOf(i)>=at(i)[0],isOpen=i=>LV[i].n===1||won(i-1)||bestOf(i)>0;
 const medal=k=>`<svg viewBox="0 0 40 44" aria-hidden="true"><path d="M20 2l16 7v15c0 9-7 14-16 18C11 38 4 33 4 24V9z" fill="${k<0?'#26252a':MED[k][2]}" stroke="${k<0?'#6d6a70':'#000'}" stroke-width="2"/>${k<0?'':`<path d="M20 7l11 5v12c0 6-5 10-11 13z" fill="${MED[k][1]}" opacity=".55"/><path d="M20 11l3 7h7l-6 5 2 8-6-5-6 5 2-8-6-5h7z" fill="${MED[k][1]}"/>`}</svg>`;
 const rank=(n,i)=>at(i).filter(m=>n>=m).length-1; // the medal n in a row earns in level i: 0 to 2, or -1
@@ -185,16 +195,16 @@ function mix(c,arp,sr){
   for(let i=0;i<o.length;i++)o[i]*=.4/pk;
   return o;
 }
-function sound(c,arp){audio();hush();strike(mix(c,arp,ctx.sampleRate))}
+function sound(c,arp){if(c.seq)return play(c);audio();hush();strike(mix(c,arp,ctx.sampleRate))}
 function strike(o){
   const sr=ctx.sampleRate,b=ctx.createBuffer(1,o.length,sr),t=ctx.currentTime;b.getChannelData(0).set(o);
   if(cur){const a=cur.g.gain,v=a.value;a.cancelScheduledValues(t);a.setValueAtTime(v,t);cur.g.gain.linearRampToValueAtTime(0,t+.07);try{cur.s.stop(t+.09)}catch(e){}}
   const g=ctx.createGain(),n=ctx.createBufferSource();n.buffer=b;n.connect(g);g.connect(ctx.destination);n.start(t+.1);n.onended=()=>g.disconnect();cur={s:n,g};rang(); // nothing stays connected once it is silent
 }
-// several notes or chords one after the other in one piece, each [notes, start, length], scaled like a chord
+// several notes or chords one after the other in one piece, each [notes, start, length, weight of the first note], scaled like a chord
 function phrase(ev){
   const sr=ctx.sampleRate,o=new Float32Array(Math.ceil(sr*Math.max(...ev.map(e=>e[1]+e[2]))));let pk=0;
-  for(const [ms,at,len] of ev)for(const m of ms){const x=note(m,sr),a=Math.floor(at*sr),n=Math.min(Math.floor(len*sr),x.length,o.length-a),z=sr*.05;for(let j=0;j<n;j++)o[a+j]+=x[j]*Math.min(1,(n-j)/z)}
+  for(const [ms,at,len,low=1] of ev)for(const m of ms){const x=note(m,sr),w=m===ms[0]?low:1,a=Math.floor(at*sr),n=Math.min(Math.floor(len*sr),x.length,o.length-a),z=sr*.05;for(let j=0;j<n;j++)o[a+j]+=x[j]*w*Math.min(1,(n-j)/z)}
   for(const x of o)pk=Math.max(pk,Math.abs(x));for(let i=0;i<o.length;i++)o[i]*=.4/pk;
   return o;
 }
@@ -232,9 +242,9 @@ function humTo(x){if(hum&&hum.s){const t=ctx.currentTime,g=hum.g.gain,v=g.value;
 
 
 // render the notes of the chosen instrument ahead of time, one per idle moment
-let warming=0;
+let warming=0;const DEEP=41; // only the band's bass goes below 48
 function warm(){
-  const me=++warming,s=S.sound;let m=48,turn=0;for(const k in cache)if(!k.startsWith(s))delete cache[k];
+  const me=++warming,s=S.sound;let m=S.book==='moves'?DEEP:48,turn=0;for(const k in cache)if(!k.startsWith(s))delete cache[k];
   if(helper()){asked.clear();const sr=ctx.sampleRate,ks=Object.keys(LEN).filter(k=>!fxs[k]);for(;m<78;m++){if(!cache[s+m])order(1,s,m,sr);if(ks.length)order(0,ks.shift(),0,sr)}for(const k of ks)order(0,k,0,sr);return}
   const later=f=>window.requestIdleCallback?requestIdleCallback(f,{timeout:120}):setTimeout(f,16);
   const go=()=>{if(me!==warming||s!==S.sound)return;const k=Object.keys(LEN).find(k=>!fxs[k]);if(k&&(m>=78||turn++%2))forge(k);else if(m<78)note(m++,ctx.sampleRate);else return;later(go)};later(go);
@@ -492,13 +502,13 @@ function streak(hit,news){
 /* ---------- 3 second clock ---------- */
 const bars=[...document.querySelectorAll('#clock i')];
 function clock(left){
-  const c=$('clock'),low=timed()&&left<=1&&!!q&&!done;c.className=timed()?left<=1?low?'low run':'low':'':'off';$('vig').className=low&&!calm?'on':'';
+  const c=$('clock'),L=limit(),near=L>LIMIT?3:1,low=timed()&&left<=near&&!!q&&!done;c.className=timed()?left<=near?low?'low run':'low':'':'off';$('vig').className=low&&!calm?'on':'';
   const n=String(Math.max(0,Math.ceil(left)));if($('sec').dataset.t!==n){$('sec').dataset.t=n;$('sec').textContent=n}
-  bars.forEach((b,i)=>b.style.transform=`scaleX(${Math.max(0,Math.min(1,(left+(i%2?0:left<LIMIT?.14:0))/LIMIT))})`);
+  bars.forEach((b,i)=>b.style.transform=`scaleX(${Math.max(0,Math.min(1,(left+(i%2?0:left<L?.14*L/LIMIT:0))/L))})`);
 }
 let tocks=0;
 function tick(x,t0){
-  if(q!==x||done)return;const left=Math.min(LIMIT,LIMIT-(performance.now()-t0)/1000);clock(left);
+  if(q!==x||done||x.sure!==undefined)return;const left=Math.min(limit(),limit()-(performance.now()-t0)/1000);clock(left);
   const k=left<=1&&!C.steps?Math.floor((1-left)*3)+1:0;if(k>tocks&&k<4)sfx('tock');tocks=k;
   if(left<=0)answer(null);else requestAnimationFrame(()=>tick(x,t0));
 }
@@ -540,6 +550,7 @@ function dragon(name,wait=0,onCover){
 /* ---------- playing ---------- */
 const LO=48,HI=77,isB=m=>[1,3,6,8,10].includes(m%12);
 function keys(c){
+  if(c&&c.seq)c=null; // a progression has its row of slots instead
   let w=0,h='';const whites=[];for(let m=LO;m<=HI;m++)if(!isB(m))whites.push(m);
   const u=100/whites.length;
   if(c)for(let m=LO;m<=HI;m++){
@@ -563,16 +574,17 @@ function choices(id){
   return C.on.filter(i=>i===id||rest.includes(i));
 }
 function opts(){
-  $('opts').className='opts'+(C.steps?' steps':C.on.length>6?' many':'');$('game').classList.toggle('lots',C.on.length>(C.steps?8:6));if(C.steps)$('opts').style.setProperty('--cols',{2:2,4:2,7:4,12:4}[C.on.length]||3);
+  $('opts').className='opts'+(C.moves?' steps nums':C.steps?' steps':C.on.length>6?' many':'');$('game').classList.toggle('lots',C.on.length>(C.steps||C.moves?8:6));if(C.steps)$('opts').style.setProperty('--cols',{2:2,4:2,7:4,12:4}[C.on.length]||3);if(C.moves)$('opts').style.setProperty('--cols',{3:3,6:3,5:5,9:5,10:5}[C.on.length]||4);
   $('opts').innerHTML=(q?q.list:tooMany()?[]:C.on).map(i=>{const t=T[i];let c='';
-    if(done){if(active(t).some(k=>fits(t,k)))c='good';else if(pick===i)c='bad'}else if(pick===i)c='sel';
-    return `<button data-o="${i}" class="${c}" ${q?'':'disabled'}>${t.name}</button>`}).join('');
+    if(C.moves);else if(done){if(active(t).some(k=>fits(t,k)))c='good';else if(pick===i)c='bad'}else if(pick===i)c='sel';
+    return `<button data-o="${i}" class="${c}" ${q&&q.sure===undefined?'':'disabled'}>${t.name}</button>`}).join('');
   const ai=asks()&&q&&!done&&pick;$('invs').hidden=!ai;
   if(ai)$('invrow').innerHTML=[0,...C.invs].sort().map(k=>{const ok=active(T[pick]).includes(k);
     return `<button data-k="${k}" ${ok?'':'disabled'}>${INV[k].replace(' inversion','')}</button>`}).join('');
   more();
   $('hear').textContent=!q||paused?'Play':done?'Next':'Replay';
   $('hear').style.visibility=lvl!==null&&(waiting||done&&!paused)?'hidden':'';$('keys').disabled=lvl!==null;
+  {const h=$('home');h.hidden=!C.moves;h.style.visibility=!q||done?'hidden':'';h.disabled=!q||q.sure!==undefined;h.setAttribute('aria-pressed',!!(q&&q.homed))}
   FX.want=!done&&!waiting?1:0;wake();
 }
 let autoT=0,autoF=null,waiting=false,paused=false,missed=0,t0=0,doneAt=0,bitten=false;const held={},slot=()=>lvl===null?'free':'level';const BITE=300;
@@ -595,17 +607,18 @@ function result(show){$('foot').classList.toggle('res',!!show);$('result').hidde
 // leaving the app or the screen in the middle of a question: the same chord waits. Leave it twice and it counts as a miss
 function walkout(){
   if(!q||done)return;
+  if(q.sure!==undefined){const ok=q.sure;bank(ok);streak();return ok?'That one was right.':'That one was a miss.'} // all the numbers were in
   if(timed()&&q.left){held[slot()]=null;S.n++;C.streak=0;save();keepQ(null);streak();return'You left twice, so that one is a miss.'}
-  q.left=true;held[slot()]=q;if(lvl===null)keepQ(q);return`The same ${C.steps?'note':'chord'} is waiting for you.`;
+  q.left=true;held[slot()]=q;if(lvl===null)keepQ(q);return`The same ${C.steps?'note':C.moves?'progression':'chord'} is waiting for you.`;
 }
 // practice keeps its streak between visits, so its open question is kept as well
 const keepQ=x=>{try{x?localStorage.setItem('chords1q',JSON.stringify([x.t.id,x.k,x.pc,1])):localStorage.removeItem('chords1q')}catch(e){}};
 try{const[a,k,pc]=JSON.parse(localStorage.getItem('chords1q'))||[];if(T[a]&&(k===0||!T[a].bass&&T[a].tones[k])&&Number.isInteger(pc)&&pc>=0&&pc<12){held.free=build(T[a],k,pc);held.free.left=true}}catch(e){}
 function idle(){
   if(beast&&beast.name==='bite')beast.stop();
-  const v0=$('vs');if(v0)v0.remove();if(turning&&ctx)hush(false);turning=0;keyed=false;if(hum)drone(null);if(C.steps&&cur)duck(0);
+  const v0=$('vs');if(v0)v0.remove();if(turning&&ctx)hush(false);turning=0;keyed=false;if(hum)drone(null);if((C.steps||C.moves)&&cur)duck(0);
   clearTimeout(autoT);autoF=null;waiting=paused=false;result();
-  q=null;done=false;pick=null;shown=null;keys();opts();clock(LIMIT);
+  q=null;done=false;pick=null;shown=null;keys();opts();slots();clock(limit());
   say('');$('verdict').className='';$('verdict').textContent='';
 }
 /* ---------- a key and its drone ---------- */
@@ -646,6 +659,74 @@ function rekey(){
   }else{sfx('boom2',.03);sfx('slam',.03);sfx('triple',.03);sfx('crash',.05,1,.8);sfx('jack',.12);show(3);drone(key,.2);
     const o=bus().out.gain,t=ctx.currentTime;o.setValueAtTime(CAP,t+.4);o.linearRampToValueAtTime(CAP*.15,t+.9);auto(1750)} // the blast makes way for the drone
 }
+/* ---------- progressions ---------- */
+// How often each number follows another in real music. A slash chord comes where the bass can walk through it
+const WAY={I:{ii:2,iii:2,IV:3,V:3,vi:3,'vii°':1,'V/3':4,'I/3':3,'IV/3':2,'ii/3':2},ii:{I:1,iii:1,IV:1,V:5,vi:1,'vii°':2,'I/3':2,'I/5':3,'V/3':1},iii:{I:1,ii:1,IV:4,V:1,vi:4,'ii/3':2,'IV/3':1},
+ IV:{I:3,ii:2,iii:1,V:4,vi:1,'vii°':1,'I/3':3,'I/5':4,'V/3':1},V:{I:5,ii:1,iii:1,IV:2,vi:4,'I/3':3,'IV/3':3,'V/3':1},vi:{I:1,ii:3,iii:2,IV:4,V:3,'V/3':3,'I/5':1,'ii/3':1},'vii°':{I:5,iii:2,vi:2,'I/3':2},
+ 'V/3':{I:4,vi:4,'IV/3':1},'I/3':{IV:5,ii:2,'ii/3':3},'I/5':{V:4,IV:2,'IV/3':2,vi:1},'IV/3':{V:3,I:1,'V/3':3,'I/5':2},'ii/3':{V:5,'I/5':3,'V/3':1}};
+// how often a number comes first. Low for the new ones, since four in five progressions are drawn again until they hold the new one
+const FIRST={I:3,'I/5':0,'vii°':.1,'V/3':.15,'I/3':.15,'IV/3':.15,'ii/3':.15},GAP=.8,span=()=>C.streak<5?3:C.streak<10?4:5; // three chords, then four from 5 in a row and five from 10
+const lot=(L,w)=>{let r=Math.random()*L.reduce((s,x)=>s+w(x),0);for(const x of L)if((r-=w(x))<0)return x;return L[L.length-1]};
+let lastMove='';
+function route(){ // the numbers. Four times in five the level's new one is among them
+  const n=span(),f=LV[lvl].fresh,want=f&&Math.random()<.8,on=C.on.map(i=>i.slice(1)).filter(x=>want||x!==f);let L;
+  for(let i=0;i<400;i++){
+    L=[lot(on,x=>FIRST[x]===undefined?1:FIRST[x])];
+    while(L.length<n){const w=WAY[L[L.length-1]];L.push(lot(on.filter(x=>w[x]),x=>w[x]))}
+    if((!want||L.includes(f))&&L.join()!==lastMove)break;
+  }
+  lastMove=L.join();return L;
+}
+const tri=n=>T[NR[n][1]].d.map(x=>x.s);
+// the notes, lowest first. Blocks: every chord in root position, higher for a higher number. Otherwise the upper three
+// move as little as they can, over a bass that takes the shortest way
+function voiced(L,k){
+  if(C.moves==='block')return L.map(n=>tri(n).map(x=>48+k+NR[n][0]+x));
+  let best=null;const go=(i,p,c)=>{if(best&&c>=best.c)return;if(i===L.length){best={p,c};return}
+    const[s,,b=0]=NR[L[i]],w=mod(k+s+tri(L[i])[b],12);for(let m=DEEP;m<58;m++)if(m%12===w){const d=i?Math.abs(m-p[i-1]):0;go(i+1,[...p,m],c+d+(d>7?4:0)+Math.abs(m-49)*.15)}};go(0,[],0);
+  const S3=L.map(n=>{const t=tri(n),A=[];for(let m=58;m<76;m++){const j=t.findIndex(x=>mod(k+NR[n][0]+x-m,12)===0);if(j<0)continue;const v=[0,1,2].map(z=>m+mod(t[(j+z)%3]-t[j],12));if(v[2]<=HI)A.push(v)}return A});
+  const far=(a,b)=>a.reduce((s,x,z)=>s+Math.abs(x-b[z]),0),ways=S3[0].map(v=>{const p=[v];let c=0,m=0;for(const A of S3.slice(1)){const l=p[p.length-1],w=A.reduce((a,b)=>far(b,l)<far(a,l)?b:a),d=far(w,l);c+=d;m=Math.max(m,d);p.push(w)}return{p,c:c+m}}),least=Math.min(...ways.map(w=>w.c));
+  const top=any(...ways.filter(w=>w.c<least+3)).p;return L.map((n,i)=>[best.p[i],...top[i]]);
+}
+function progress(k){
+  const seq=route(),w=spell(k,T.maj),name=n=>{const[s,c,b]=NR[n],at=x=>w.nm({step:SC.indexOf(mod(s+x,12)),s:mod(s+x,12)}).t;return at(0)+T[c].suf+(b?'/'+at(tri(n)[b]):'')},notes=voiced(seq,k);
+  return{t:T['^'+seq[0]],k:0,pc:k,seq,chords:notes,notes:notes[0],names:['in '+w.root+' major'],label:seq.map(name).join(' ')};
+}
+function play(x){
+  audio();hush();if(!x.wave)x.wave=phrase(x.chords.map((c,i)=>[c,i*GAP,i<x.seq.length-1?GAP+.04:1.7,C.moves==='block'?1:1.35]));strike(x.wave);
+  const e=$('slots'),lag=100+1000*(ctx.outputLatency||ctx.baseLatency||0);[...e.children].forEach((b,i)=>b.style.setProperty('--at',lag+i*GAP*1000+'ms'));replay(e,'go'); // each slot lights up with its chord
+}
+// one slot for each chord. Afterwards a wrong one shows the right number, with yours small above it
+function slots(){
+  const e=$('slots');e.hidden=!C.moves;if(!C.moves)return;const n=q?q.seq.length:span();e.className='';FX.dirty=true;
+  e.innerHTML=Array.from({length:n},(x,i)=>`<button data-i="${i}"></button>`).join('');for(let i=0;i<n;i++)slot1(i);
+}
+function slot1(i,c=''){
+  const b=$('slots').children[i],mine=q&&q.fill[i];if(!b)return;
+  b.className=c+(c==='bad'&&done?' fix':'');b.disabled=!mine||q.sure!==undefined||done;b.setAttribute('aria-label',`Chord ${i+1}: ${mine||'empty'}${mine&&!b.disabled?', tap to clear':''}${c==='bad'?', it was '+q.seq[i]:''}`);
+  b.innerHTML=c==='bad'&&done?q.seq[i]+(mine?`<s>${mine}</s>`:''):mine||'';
+}
+// The same music counted from another home is right as well, until the cadence has shown where home is. Gives back how far away that home is, or null
+function reading(){
+  let far=null;
+  for(let i=0;i<q.seq.length;i++){const[a,c,b=0]=NR[q.seq[i]],[a2,c2,b2=0]=NR[q.fill[i]],d=mod(a-a2,12);if(c!==c2||b!==b2||far!==null&&d!==far)return null;far=d}
+  return far&&q.homed?null:far;
+}
+function put(n){
+  const f=q.fill,i=f.indexOf(null);if(done||q.sure!==undefined||i<0)return;
+  if(f[i-1]===n)return sfx('lock',0,1.2,.5); // no number comes twice in a row, so this was a double tap
+  if(f[i+1]===n){f[i+1]=null;slot1(i+1)} // the number moves over from the next slot
+  f[i]=n;slot1(i,'set');sfx('tap',0,.9+i*.08);buzz(10);if(f.includes(null))return;
+  // all in: the slots are checked one after the other, like the hits of a combo
+  const x=q,far=reading();x.at=performance.now();x.far=far;x.sure=far!==null;opts();$('slots').classList.remove('go');duck(.3);
+  f.forEach((m,j)=>setTimeout(()=>{if(q!==x||done||$('game').hidden)return;const good=x.sure||m===x.seq[j];slot1(j,good?'good':'bad');good?sfx('stop',0,.85+j*.13):sfx('no',0,1.3,.4);buzz(good?12:30);
+    if(good&&!calm){const r=$('slots').children[j].getBoundingClientRect();launch(12,()=>{const a=rnd(0,6.28),v=rnd(120,620);return[r.left+r.width/2,r.top+r.height/2,Math.cos(a)*v,Math.sin(a)*v,0,rnd(.2,.45),rnd(16,34),0,...FX.gem[1]]})}},60+j*120));
+  setTimeout(()=>{if(q===x&&!done&&!$('game').hidden)answer(x.sure?'right':'wrong')},80+f.length*120);
+}
+function home(){ // the cadence, plainly: from here on only one home counts
+  if(!q||done||q.sure!==undefined)return;q.homed=true;audio();hush();$('slots').classList.remove('go');opts();
+  strike(phrase(CAD.map((c,i)=>[[...new Set(c.map(x=>48+q.pc+x>HI?36+q.pc+x:48+q.pc+x))],i*BEAT,i<3?BEAT+.03:1.5])));
+}
 function next(){
   if(C.on.length<2||(q&&!done))return;
   if(beast)beast.stop();clearTimeout(autoT);autoF=null;waiting=paused=false;result();for(const i of ['cut','ghost']){const e=$(i);if(e)e.remove()} // a skipped pause leaves nothing over the clock
@@ -655,49 +736,55 @@ function next(){
   let pc=0;if(C.root==='random'){do pc=Math.floor(Math.random()*12);while(pc===lastPc);lastPc=pc}
   const w=held[slot()];held[slot()]=null;let fit=false;
   if(w){fit=C.on.includes(w.t.id)&&active(w.t).includes(w.k)&&(!C.steps||w.pc===key);if(!fit){C.streak=0;save();streak()}} // settings that rule the waiting chord out end the run
-  q=shown=fit?w:C.steps?step(t):build(t,k,pc);if(C.steps&&!fit){runs=last===q.t.id?runs+1:1;last=q.t.id}if(lvl===null)keepQ(q);q.list=choices(q.t.id);done=false;pick=null;FX.arp=0;say('');$('verdict').className='';$('verdict').textContent='';keys();opts();clock(LIMIT);
+  q=shown=fit?w:C.steps?step(t):C.moves?progress(pc):build(t,k,pc);if(C.moves){q.fill=q.seq.map(()=>null);q.sure=undefined;soft=true;slots()}if(C.steps&&!fit){runs=last===q.t.id?runs+1:1;last=q.t.id}if(lvl===null)keepQ(q);q.list=choices(q.t.id);done=false;pick=null;FX.arp=0;say('');$('verdict').className='';$('verdict').textContent='';keys();opts();clock(limit());
   gauge(false); // a full gauge starts over, under its new fire
-  sound(q);t0=performance.now()+100+1000*(ctx.outputLatency||ctx.baseLatency||0);if(timed())tick(q,t0);
+  sound(q);t0=performance.now()+100+1000*(ctx.outputLatency||ctx.baseLatency||0)+(q.seq?(q.seq.length-1)*GAP*1000:0);if(timed())tick(q,t0);
+}
+function bank(ok){ // keep the score. Gives back the news, if a level opened
+  let news='';S.n++;if(ok){S.r++;C.streak++;S.best=Math.max(S.best,C.streak);
+    if(lvl!==null&&C.streak>bestOf(lvl)){const nx=after(lvl),was=nx>0&&isOpen(nx);S.lv[LV[lvl].id]=C.streak;if(C.streak===at(lvl)[0]&&nx>0&&!was)news=`Level ${LV[nx].n} unlocked`}
+  }else C.streak=0;save();score();return news;
 }
 function answer(id,k){
-  const t=T[id],ok=!!t&&(k==null?active(t).some(x=>fits(t,x)):fits(t,k)),took=Math.max(0,(performance.now()-t0)/1000),run=C.streak; // no id: time ran out
-  let news='';
-  done=true;if(lvl===null)keepQ(null);doneAt=performance.now();pick=id;S.n++;if(ok){S.r++;C.streak++;S.best=Math.max(S.best,C.streak);
-    if(lvl!==null&&C.streak>bestOf(lvl)){const nx=after(lvl),was=nx>0&&isOpen(nx);S.lv[LV[lvl].id]=C.streak;if(C.streak===at(lvl)[0]&&nx>0&&!was)news=`Level ${LV[nx].n} unlocked`}
-  }else C.streak=0;save();score();clock(t?Math.max(0,LIMIT-took):0);
-  const turn=C.steps&&ok&&C.streak%5===0;soft=!!C.steps&&!turn;if(line&&C.steps)line.gain.value=drive();
-  const jw=FXW[fxw++%FXW.length],perfect=ok&&timed()&&took<1,e=streak(ok,news);
+  const t=C.moves?id:T[id],ok=C.moves?id==='right':!!t&&(k==null?active(t).some(x=>fits(t,x)):fits(t,k)),took=Math.max(0,((q.at||performance.now())-t0)/1000),run=C.streak; // no id: time ran out
+  done=true;if(lvl===null)keepQ(null);doneAt=performance.now();pick=id;const news=bank(ok);clock(t?Math.max(0,limit()-took):0);
+  const turn=C.steps&&ok&&C.streak%5===0;soft=!!C.steps&&!turn;if(line&&(C.steps||C.moves))line.gain.value=drive();
+  const jw=FXW[fxw++%FXW.length],slow=C.moves?3:1,perfect=ok&&timed()&&took<slow,e=streak(ok,news);
   keys(q);impact(ok,perfect,e.up,e.medal,run);duck(soft&&ok?.8:ok?.4:.3);if(turn)humTo(.35);if(soft)ok?sfx('hit',0,rnd(.95,1.1),.4):sfx('no',0,1,.6);else if(ok){payout(C.streak,e.up,e.medal);encore(C.streak)}else{sfx('no');sfx('glass',.02);if(run>=5)sfx('down',.06);if(run>=15)sfx('boom',.02)}
   if(!soft&&ok&&C.streak%5===4&&C.streak<35){sfx('reach',.1);sfx('kyuin',.3,.7);sfx('kyuin',.44,.8)}FX.cut=ok?e.up?3:perfect?2:1:0;if(e.up)FX.fly=now();
   // the announcer speaks only when the bar changes colour: a new flame or medal, or a burning run lost
   if(e.up){const m=lvl===null?-1:at(lvl).indexOf(C.streak);if(say2(m>=0?'m'+m:'t'+tier(),.1)&&S.fx)clearing()}else if(!ok&&run>=5)say2('nani',.08);
   buzz(ok?e.up?[20,40,60]:15:[50,40,50]);
-  $('verdict').innerHTML=ok?`${SPIKE}<em class="jp${jw.length>3?' four':jw.length>2?' three':''}" aria-hidden="true">${jw}</em><div class="word ok"><span class="sr">RIGHT</span>${logo('wR')}</div>${timed()?`<span class="rate">${took.toFixed(2)} s <b>${perfect?'Perfect!':took<1.8?'Great!':'Good'}</b></span>`:''}`
+  $('verdict').innerHTML=ok?`${SPIKE}<em class="jp${jw.length>3?' four':jw.length>2?' three':''}" aria-hidden="true">${jw}</em><div class="word ok"><span class="sr">RIGHT</span>${logo('wR')}</div>${timed()?`<span class="rate">${took.toFixed(2)} s <b>${perfect?'Perfect!':took<1.8*slow?'Great!':'Good'}</b></span>`:''}`
     :`<div id="gloom"></div><em class="jp no${t?'':' four'}" aria-hidden="true">${t?'失敗':'時間切れ'}</em><div class="word no">${logo('wF')}${logo('wF')}<span class="sr">FAIL</span></div>`;
   {const h=ok?hold(C.streak):0;$('verdict').className=h&&!calm&&lvl!==null?'mile':'';$('verdict').style.setProperty('--hold',h+'ms')}
   const bass=mod(q.notes[0],12),same=[];
-  if(!C.steps)for(const i of C.on){const u=T[i];for(const x of active(u))if((u!==q.t||x!==q.k)&&fits(u,x))same.push(build(u,x,mod(bass-voice(u,x).lo,12)).label)}
-  say(`<b>${t?'':'Time up: '}${q.label}</b>${q.names.join(' ')}${same.length?`<br>Same sound as ${same[0]}`:''}`);
+  if(!C.steps&&!C.moves)for(const i of C.on){const u=T[i];for(const x of active(u))if((u!==q.t||x!==q.k)&&fits(u,x))same.push(build(u,x,mod(bass-voice(u,x).lo,12)).label)}
+  say(`<b>${t?'':'Time up: '}${q.label}</b>${q.names.join(' ')}${same.length?`<br>Same sound as ${same[0]}`:''}${q.far?`<br>Also right from ${spell(mod(q.pc+q.far,12),T.maj).root}. From ${spell(q.pc,T.maj).root}: ${q.seq.join(' ')}`:''}`);
+  if(C.moves){$('slots').classList.remove('go');q.seq.forEach((n,i)=>slot1(i,ok||q.fill[i]===n?'good':'bad'))}
   if(lvl!==null){ // levels run by themselves; three time-ups in a row means nobody is there
     missed=t?0:missed+1;
     // the dragon bites on the first miss after entering a level, and whenever a run of 5 or more is lost
     const bite=!ok&&missed<3&&(run>=5||!bitten)?dragon('bite',BITE):0;if(bite)bitten=true;
-    if(!ok&&run>=at(lvl)[0]){const f=()=>summary(run);f.card=true;auto(bite?bite.cover+40:1300,f)}
+    if(!ok&&run>=at(lvl)[0]){const f=()=>summary(run);f.card=true;
+      if(C.moves){const x=q,w=bite?bite.end-200:Math.max(700,talking()*1000);setTimeout(()=>{if(q===x&&done&&!paused&&!$('game').hidden&&!document.hidden)play(x)},w);auto(w+(x.seq.length-1)*GAP*1000+1800,f)} // the right numbers once more, then the card
+      else auto(bite?bite.cover+40:1300,f)}
     else if(missed>=3){missed=0;paused=true;keyed=false;drone(null);$('msg').innerHTML+='<br>Paused'}
     else if(C.steps&&!ok){const x=q,p=homeward(),w=bite?bite.end-200:Math.max(380,talking()*1000),[,at,len]=p[p.length-1];if(bite)humTo(.5);
       setTimeout(()=>{if(q===x&&done&&!$('game').hidden&&!document.hidden){humTo(1);strike(phrase(p))}},w);auto(w+(at+len)*1000+250)}
-    else auto(ok?Math.max(850,hold(C.streak),e.up&&S.voice&&vend?(vend-ctx.currentTime)*1000+40:0):bite?bite.end+1150:1900); // a shout may finish; after the bite there is time to read the answer
+    else if(C.moves&&!ok){const x=q,w=bite?bite.end-200:Math.max(700,talking()*1000);setTimeout(()=>{if(q===x&&done&&!$('game').hidden&&!document.hidden)play(x)},w);auto(w+(x.seq.length-1)*GAP*1000+1800)} // once more, with the right numbers
+    else auto(ok?Math.max(q.far?3000:850,hold(C.streak),e.up&&S.voice&&vend?(vend-ctx.currentTime)*1000+40:0):bite?bite.end+1150:1900); // a shout may finish; after the bite there is time to read the answer
     if(turn){key=null;keyed=false}
   }
   opts();
 }
 // a medal run has ended: show what it earned
 function summary(run){
-  const k=rank(run,lvl),nx=after(lvl)>0&&isOpen(after(lvl));paused=true;keyed=false;drone(null);soft=false;sfx('win');sfx('jack',.7);sfx('bell',.75);if(k>1)sfx('boom2',.6);say2('win'+k,.45);if(FX.box)launch(60,()=>[rnd(0,FX.box.W),FX.box.E+20,rnd(-120,120),-rnd(500,1000),rnd(0,.5),rnd(1,1.5),rnd(14,24),1,1,1,1]);
+  const k=rank(run,lvl),nx=after(lvl)>0&&isOpen(after(lvl));paused=true;keyed=false;drone(null);soft=false;if(C.moves)duck(0);sfx('win');sfx('jack',.7);sfx('bell',.75);if(k>1)sfx('boom2',.6);say2('win'+k,.45);if(FX.box)launch(60,()=>[rnd(0,FX.box.W),FX.box.E+20,rnd(-120,120),-rnd(500,1000),rnd(0,.5),rnd(1,1.5),rnd(14,24),1,1,1,1]);
   result(`<div class="sum">${medal(k)}<div><h2>${MED[k][0]}, ${run} in a row</h2><p>Best in this level: ${bestOf(lvl)}. ${k<2?`${MED[k+1][0]} is at ${at(lvl)[k+1]}.`:'You have the top medal here.'}</p></div></div><div class="two"><button class="main${nx?' alt':''}" data-r="again">Again</button>${nx?`<button class="main" data-r="next">Level ${LV[lvl].n+1}</button>`:'<button class="main alt" data-r="levels">Levels</button>'}</div>`);
 }
 function choose(id){
-  if(!q)return;const t=T[id];
+  if(!q)return;if(C.moves)return put(id.slice(1));const t=T[id];
   if(done&&(lvl!==null||performance.now()-doneAt<400))return;
   if(done){const a=active(t);shown=build(t,a.includes(q.k)?q.k:0,q.pc);keys(shown);FX.arp=0;sound(shown);
     say(`<b>${shown.label}</b>${shown.names.join(' ')}${shown.label===q.label?'':`<br>The answer was ${q.label}`}`);return}
@@ -736,7 +823,7 @@ function menu(){
   for(const e of $('roster').querySelectorAll('[aria-pressed=true],.slam,.deny')){e.classList.remove('slam','deny');e.setAttribute('aria-pressed','false');e.tabIndex=-1;void e.offsetWidth}
   {const e=$('roster').querySelector(`[data-l="${sel}"]`);e.setAttribute('aria-pressed','true');e.tabIndex=0;ring()}
   const l=LV[sel],b=bestOf(sel),o=isOpen(sel),n=l.on.length;
-  $('info').className='win ch'+l.c;$('info').innerHTML=`<p><b class="cn">${l.n}. ${l.name}</b>${l.steps?`${n>7?n+' notes':l.on.map(i=>T[i].name).join(', ')} over a drone${l.minor?', minor':''}${l.wide?', two octaves':''}. New key every 5 in a row.`:(n>6?n+' chord types':l.on.map(i=>T[i].name).join(', '))+', '+(l.inv?'root position and '+(l.invs.length>1?'all inversions':l.how):'root position only')+'.'}${b?` Best ${b}.`:''}</p><ul>${at(sel).map((m,k)=>`<li>${medal(b>=m?k:-1)}${m}</li>`).join('')}</ul>`;
+  $('info').className='win ch'+l.c;$('info').innerHTML=`<p><b class="cn">${l.n}. ${l.name}</b>${l.moves?`${l.moves==='block'?'Every chord in root position':l.moves==='band'?'The chords connect, the bass plays the root':`${l.fresh}: the ${l.fresh[0]==='i'?'minor ':''}chord ${l.fresh.split('/')[0]} with its ${l.fresh.endsWith('5')?'fifth':'third'} in the bass`}. 3 to 5 chords, new key every time.`:l.steps?`${n>7?n+' notes':l.on.map(i=>T[i].name).join(', ')} over a drone${l.minor?', minor':''}${l.wide?', two octaves':''}. New key every 5 in a row.`:(n>6?n+' chord types':l.on.map(i=>T[i].name).join(', '))+', '+(l.inv?'root position and '+(l.invs.length>1?'all inversions':l.how):'root position only')+'.'}${b?` Best ${b}.`:''}</p><ul>${at(sel).map((m,k)=>`<li>${medal(b>=m?k:-1)}${m}</li>`).join('')}</ul>`;
   $('fight').disabled=!o;$('fight').textContent=o?'Start level':`Bronze in level ${l.n-1} first`;$('fight').style.fontSize=o?'':'19px';
   const got=[2,1,0].map(k=>[k,LV.filter((l,i)=>l.book===S.book&&rank(bestOf(i),i)===k).length]).filter(x=>x[1]);
   $('tally').innerHTML=got.map(([k,n])=>`<span aria-label="${n} ${MED[k][0]}">${medal(k)}${n}</span>`).join('');
@@ -755,15 +842,15 @@ function picked(){ // choosing a level hits like a move
 }
 const wipe=()=>{if(calm)return;const w=document.createElement('div');w.id='wipe';document.body.append(w);setTimeout(()=>w.remove(),430)};
 const nextUp=()=>{const mine=(l,i)=>l.book===S.book,n=LV.findIndex((l,i)=>mine(l)&&isOpen(i)&&!won(i));return n<0?LV.findIndex(mine):n};
-// Play first asks: chords or drone. Each keeps its own list, medals and place in the list
+// Play first asks: chords, drone or progressions. Each keeps its own list, medals and place in the list
 const SEL={};
 function split(){
   $('split').className='';needHum();for(const b of $('split').querySelectorAll('[data-book]')){const x=LV.map((l,i)=>[l,i]).filter(y=>y[0].book===b.dataset.book);b.querySelector('small').textContent=`${x.filter(y=>won(y[1])).length} of ${x.length} levels won`}
 }
 function enter(b){
-  const p=$('split'),h=location.hash;if(p.className)return;p.className='to-'+b;audio();if(S.book!==b){SEL[S.book]=sel;S.book=b;sel=SEL[b]===undefined?nextUp():SEL[b];save()}
+  const p=$('split'),h=location.hash;if(p.className)return;p.className='to-'+b;audio();if(S.book!==b){SEL[S.book]=sel;S.book=b;sel=SEL[b]===undefined?nextUp():SEL[b];save()}if(b==='moves'&&!cache[S.sound+DEEP])warm();
   sfx('slash');sfx('sel',.03);sfx('boom',.05,1.1,.8);sfx('stop',.3);buzz(25);if(talking()<=0)say2(any('sel1','sel2'),.05);
-  if(!calm){const top=b==='chords';launch(60,()=>{const a=rnd(0,6.28),v=rnd(300,1500);return[innerWidth/2,innerHeight*(top?.3:.7),Math.cos(a)*v,Math.sin(a)*v,0,rnd(.25,.6),rnd(26,56),0,...rgb(top?'#ff7a1f':'#37b9ff')]});setTimeout(wipe,130)}
+  if(!calm){const [at,co]={chords:[.2,'#ff7a1f'],drone:[.5,'#37b9ff'],moves:[.8,'#cf5cff']}[b];launch(60,()=>{const a=rnd(0,6.28),v=rnd(300,1500);return[innerWidth/2,innerHeight*at,Math.cos(a)*v,Math.sin(a)*v,0,rnd(.25,.6),rnd(26,56),0,...rgb(co)]});setTimeout(wipe,130)}
   setTimeout(()=>{if(location.hash===h)go('levels')},calm?120:330);
 }
 let viewed=null;
@@ -773,7 +860,7 @@ function view(){
   viewed=location.hash;clearTimeout(upT);
   const h=location.hash.slice(1),g=h==='play'&&playing,v=g?'':h==='play'&&lvl!==null?'levels':VIEWS[h]?h:'title'; // the phone's own back button may land on a finished game
   if(v!=='title')armed=true;
-  if(!g){if(line)line.gain.value=.94;if(playing&&lvl===null)walkout();playing=false;idle();if(cur){const x=cur;cur=null;x.g.gain.setTargetAtTime(0,ctx.currentTime,.05)}}
+  if(!g){if(line)line.gain.value=.94;if(playing&&(lvl===null||q&&q.sure!==undefined))walkout();playing=false;idle();if(cur){const x=cur;cur=null;x.g.gain.setTargetAtTime(0,ctx.currentTime,.05);x.s.stop(ctx.currentTime+.4)}}
   $('game').hidden=!g;for(const k in VIEWS)$(VIEWS[k]).hidden=k!==v;
   $('game').className='in'+(g&&lvl!==null?' ch'+LV[lvl].c+' vibe':'');FX.vibe=g?lvl===null?-1:LV[lvl].c:v==='levels'?LV[sel].c:-1;
   if(g){$('lname').textContent=lvl===null?'Free practice':`${LV[lvl].n}. ${LV[lvl].name}, ${LV[lvl].how.toLowerCase()}`;idle();streak();if(lvl!==null)(again||calm?ready:clash)();again=false}
@@ -793,7 +880,7 @@ let playing=false,again=false;
 function begin(i,rerun=false){
   again=rerun;
   held.level=null;key=null;soft=false;if(!rerun)bitten=false;if(i!==null&&S.book!==LV[i].book){S.book=LV[i].book;sel=i}
-  lvl=i;C=i===null?S:{steps:LV[i].steps,minor:LV[i].minor,wide:LV[i].wide,on:LV[i].on,inv:LV[i].inv,invs:LV[i].invs,name:false,root:'random',streak:0};
+  lvl=i;C=i===null?S:{steps:LV[i].steps,moves:LV[i].moves,minor:LV[i].minor,wide:LV[i].wide,on:LV[i].on,inv:LV[i].inv,invs:LV[i].invs,name:false,root:'random',streak:0};
   playing=true;audio();still();hush(false);if(i===null)sfx('go');if(location.hash==='#play')view();else go('play');
 }
 // The on-screen arrow and the phone's own back button share one history: an arrow undoes the step that led here.
@@ -829,8 +916,10 @@ for(const root of [$('setup'),$('options')])root.addEventListener('click',e=>{
 });
 $('opts').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(b)choose(b.dataset.o)});
 $('opts').addEventListener('scroll',more,{passive:true});
+$('home').addEventListener('click',home);
+$('slots').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b||!q||done||q.sure!==undefined)return;q.fill[+b.dataset.i]=null;slot1(+b.dataset.i);sfx('back',0,1.3,.7);if(!e.detail)$('opts').firstElementChild.focus()});
 $('invrow').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b&&q&&!done&&pick)answer(pick,+b.dataset.k)});
-$('hear').addEventListener('click',()=>{if(q&&!done){FX.arp=0;sound(q)}else next()});
+$('hear').addEventListener('click',()=>{if(q&&q.sure!==undefined&&!done)return;if(q&&!done){FX.arp=0;sound(q)}else next()});
 $('keys').addEventListener('click',()=>{if(shown){sound(shown,true);FX.arp=shown.notes.length*.45}});
 // in a level, tapping the stage after an answer skips the wait
 $('stage').addEventListener('click',()=>{const t=performance.now();if(lvl!==null&&(done&&t-doneAt>250||turning&&t-turning>250))skip()});
@@ -847,16 +936,16 @@ $('file').addEventListener('change',e=>{const f=e.target.files[0];e.target.value
 }).catch(()=>{$('moved').textContent='That file is not a saved game.'})});
 document.addEventListener('contextmenu',e=>e.preventDefault()); // a long press is not a menu
 $('reset').addEventListener('click',()=>{S.r=S.n=0;save();score()});
-// starting over, for the chords or for the drone alone. The first tap only asks, and a double tap or a held key is no answer
+// starting over, for the chords, the drone or the progressions alone. The first tap only asks, and a double tap or a held key is no answer
 let sure=null,sureT=0,sureAt=0;
-const calmDown=()=>{clearTimeout(sureT);if(sure){sure.textContent='Reset '+sure.dataset.wipe;sure.classList.remove('sure')}sure=null};
+const calmDown=()=>{clearTimeout(sureT);if(sure){sure.textContent=sure.dataset.name;sure.classList.remove('sure')}sure=null};
 for(const b of document.querySelectorAll('[data-wipe]')){b.addEventListener('keydown',e=>{if(e.repeat)e.preventDefault()});b.addEventListener('click',()=>{
   if(sure===b&&performance.now()-sureAt<600)return;
   const k=b.dataset.wipe,L=LV.filter(l=>l.book===k&&S.lv[l.id]),n=L.length,was=sure===b;audio();calmDown();
-  if(!n){sfx('tap');$('moved').textContent=`Nothing to reset in ${k}.`;return}
-  if(!was){sfx('lock');sure=b;sureAt=performance.now();b.textContent='Tap again';b.classList.add('sure');$('moved').textContent=`Erases ${n} ${k==="drone"?"drone":"chord"} level${n>1?'s':''}. Tap again to do it.`;sureT=setTimeout(()=>{calmDown();$('moved').textContent='Nothing was erased.'},5000);return}
+  if(!n){sfx('tap');$('moved').textContent=`Nothing to reset in ${k==='moves'?'progressions':k}.`;return}
+  if(!was){sfx('lock');sure=b;sureAt=performance.now();b.textContent='Tap again';b.classList.add('sure');$('moved').textContent=`Erases ${n} ${{chords:"chord",drone:"drone",moves:"progression"}[k]} level${n>1?'s':''}. Tap again to do it.`;sureT=setTimeout(()=>{calmDown();$('moved').textContent='Nothing was erased.'},5000);return}
   for(const l of L)delete S.lv[l.id];delete SEL[k];if(S.book===k)sel=nextUp();save();sfx('glass');sfx('boom',.02);buzz([30,40,60]);
-  $('moved').textContent=`${k==='drone'?'Drone':'Chords'} reset. You start again at level 1.`;
+  $('moved').textContent=`${{chords:'Chords',drone:'Drone',moves:'Progressions'}[k]} reset. You start again at level 1.`;
 })}
 $('roster').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;sel=+b.dataset.l;audio();menu();picked()});
 $('roster').addEventListener('keydown',e=>{const b=e.target.closest('[data-l]');if(!b)return;

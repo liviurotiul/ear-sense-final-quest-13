@@ -4,16 +4,17 @@ W=[('wR','RIGHT','gGold',dict(mode='rise',grow=.42,seed=2,arc=.02)),('wF','FAIL'
 ('t1','ON FIRE','gTier',dict(mode='rise',grow=.35,arc=0,seed=8)),('t2','BLAZE','gTier',dict(mode='rise',grow=.4,arc=0,seed=9)),('t3','GOLDEN FLAME','gTier',dict(mode='ends',grow=.3,arc=0,seed=10)),('t4','SPIRIT FLAME','gTier',dict(mode='ends',grow=.3,arc=0,seed=11)),('t5','BLUE FLAME','gTier',dict(mode='rise',grow=.3,arc=0,seed=12)),('t6','VOID FLAME','gTier',dict(mode='ends',grow=.3,arc=0,seed=13)),('t7','RAINBOW FLAME','gRain',dict(mode='ends',grow=.3,arc=0,seed=14)),
 ('bP','PLAY','gGold',dict(mode='rise',grow=.45,arc=0,seed=51)),('bO','OPTIONS','gSteel',dict(mode='rise',grow=.3,arc=0,seed=52)),('bF','FREE PRACTICE','gVio',dict(mode='rise',grow=.25,arc=0,seed=53)),
 ('bC','CHORDS','gGold',dict(mode='rise',grow=.4,arc=0,seed=54)),('bD','DRONE','gSteel',dict(mode='ends',grow=.4,arc=0,seed=55)),
+('bM','PROGRESSIONS','gVio',dict(mode='rise',grow=.25,arc=0,seed=56)),
 ('wL','LEVEL','gGold',dict(mode='ends',grow=.4,arc=0,seed=31)),('wS','SELECT LEVEL','gGold',dict(mode='ends',grow=.35,arc=0,seed=32)),
 ('m0','BRONZE','gBrz',dict(mode='ends',grow=.35,arc=0,seed=15)),('m1','SILVER','gSteel',dict(mode='ends',grow=.35,arc=0,seed=16)),('m2','GOLD','gGold',dict(mode='ends',grow=.4,arc=0,seed=17))]
 from fonts9 import CF
 CC=[('#1636c8','#37b9ff','#eafaff'),('#c21d0a','#ff7a1f','#ffeaa0'),('#6a17c8','#cf5cff','#ffe9ff'),('#04683f','#2fdc86','#eeffe0'),('#c8126c','#ff6bb5','#fff0f7'),('#9a4e00','#ffb31a','#fff7cc'),('#6d0716','#f0243f','#ffd6c4'),('#00656f','#1fd8ca','#e8fffc'),('#5c4300','#ffd62e','#fffef0')]
 CN=['MAJOR AND MINOR','TRIADS','SUS CHORDS','SEVENTHS','ADD CHORDS','SIXTHS','NINTHS','SLASH CHORDS','FINAL STAGE']
-KN=[('HOME',7),('FIVE NOTES',3),('MAJOR',5),('MINOR',2),('TENSION',6),('WIDE',8)] # the drone's chapters, each with the colours and typeface of a chord chapter
+KN=[('HOME',7),('FIVE NOTES',3),('MAJOR',5),('MINOR',2),('TENSION',6),('WIDE',8),('MAJOR',4),('SLASH CHORDS',7)] # the chapters of the drone, then of the progressions, each with the colours and typeface of a chord chapter
 def sheet():
     A={};S=[]
     for id,t,f,o in W:
-        side={'wC':('#1c2c66',''),'wY':('#1c2c66',''),'m1':('#1c2c66',''),'wF':('#3a0208',''),'bD':('#1c2c66',''),'bO':('#1c2c66',''),'bF':('#3d0a78','')}.get(id,('#7a1206',''))
+        side={'wC':('#1c2c66',''),'wY':('#1c2c66',''),'m1':('#1c2c66',''),'wF':('#3a0208',''),'bD':('#1c2c66',''),'bO':('#1c2c66',''),'bF':('#3d0a78',''),'bM':('#3d0a78','')}.get(id,('#7a1206',''))
         if f=='gTier':side=('var(--f0,#5a0a06)','')
         s,a=logo(id,t,f,side=side,**o);S.append(s);A[id]=round(a,3)
     for id,i,t in [(f'c{i}',i,t) for i,t in enumerate(CN)]+[(f'k{k}',i,t) for k,(t,i) in enumerate(KN)]:

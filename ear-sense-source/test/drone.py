@@ -2,13 +2,10 @@
 python drone.py [part ...]   parts: split theory keys wrong away options save repeat reset long sound layout"""
 import sys
 from shot import levels,load,serve,ROOT,TMP
+from drone_spy import SPY,HIDE
 from playwright.sync_api import sync_playwright
 sys.stdout.reconfigure(encoding='utf-8');PART=sys.argv[1:];on=lambda n:not PART or n in PART
 def ck(n,ok,x=''):print('ok  ' if ok else 'FAIL',n,x,flush=True)
-# every sound source that starts and ends, and every line into the loudspeaker that opens and closes
-SPY="""window.SRC=new Set();window.LOG=[];window.OUT=new Set();{const P=AudioBufferSourceNode.prototype,st=P.start;P.start=function(t,...a){SRC.add(this);this.addEventListener('ended',()=>SRC.delete(this));LOG.push({t:performance.now(),at:t||0,now:this.context.currentTime,len:this.buffer.duration,loop:this.loop,rate:this.playbackRate.value,buf:this.buffer});return st.call(this,t,...a)};
-const c=AudioNode.prototype.connect,d=AudioNode.prototype.disconnect;AudioNode.prototype.connect=function(o,...a){if(o instanceof AudioDestinationNode)OUT.add(this);return c.call(this,o,...a)};AudioNode.prototype.disconnect=function(...a){OUT.delete(this);return d.apply(this,a)}}"""
-HIDE="v=>{Object.defineProperty(document,'hidden',{value:v,configurable:true});document.dispatchEvent(new Event('visibilitychange'))}"
 RIGHT="()=>document.querySelector(`[data-o=\"${X.q().t.id}\"]`).click()"
 WRONG="()=>{const t=X.q().t.id;[...document.querySelectorAll('[data-o]')].find(b=>b.dataset.o!==t).click()}"
 src=load().replace('window.X={','window.X={fxs,key:()=>key,hum:()=>hum,ready:()=>!!humB,setKey:k=>{key=k},step,homeward,setQ:x=>{q=x},setC:c=>{C=c},hz,choir,tune:()=>tune,isOpen,held:()=>held,cur:()=>cur,line:()=>line,')
@@ -25,11 +22,11 @@ with sync_playwright() as p:
     hums="[...SRC].filter(s=>s.loop&&s.buffer.duration===12).length"
     def play(g,id,rerun='true'):g.evaluate(f'X.begin({L(g,id)},{rerun})');asks(g)
     if on('split'):
-        for w,h,a,c in((390,760,(195,200),(195,600)),(844,390,(180,200),(660,200))):
+        for w,h,a,c in((390,760,(195,130),(195,380)),(844,390,(130,200),(420,200))):
             g=page(w,h);start(g);g.click('[data-go=mode]');g.wait_for_timeout(900);ck(f'{w}x{h} Play asks chords or drone',where(g)=='#mode split',where(g))
             g.mouse.click(*c);g.wait_for_timeout(800);ck('the drone half opens its list',where(g)=='#levels menu' and g.evaluate("document.querySelectorAll('.tiles button').length")==20,where(g))
             g.click('#menu .bk');g.wait_for_timeout(500);ck('arrow back to the choice',where(g)=='#mode split',where(g));g.wait_for_timeout(500);g.mouse.click(*a);g.wait_for_timeout(800);ck('the chord half opens its list',g.evaluate("document.querySelectorAll('.tiles button').length")==72)
-        g2=page(late=True);g2.wait_for_function('window.DRAGON_TALL',timeout=9000);start(g2);levels(g2,'drone');g2.click('#menu .bk');g2.wait_for_timeout(700);ck('the back arrow does not wake the dragon',where(g2)=='#mode split' and g2.evaluate("!document.querySelector('#dragon')"),where(g2));g2.click('#split .bk');g2.wait_for_timeout(700);ck('and leads to the title',where(g2).endswith(' title'),where(g2));g2.click('[data-go=mode]');g2.wait_for_timeout(500);g2.mouse.click(195,600);g2.wait_for_timeout(200);g2.mouse.click(195,600);g2.wait_for_timeout(1200);ck('two quick taps on the dragon choose nothing',where(g2)=='#mode split',where(g2));g2.mouse.click(195,600);g2.wait_for_timeout(700);ck('a tap afterwards does',where(g2)=='#levels menu',where(g2))
+        g2=page(late=True);g2.wait_for_function('window.DRAGON_TALL',timeout=9000);start(g2);levels(g2,'drone');g2.click('#menu .bk');g2.wait_for_timeout(700);ck('the back arrow does not wake the dragon',where(g2)=='#mode split' and g2.evaluate("!document.querySelector('#dragon')"),where(g2));g2.click('#split .bk');g2.wait_for_timeout(700);ck('and leads to the title',where(g2).endswith(' title'),where(g2));g2.click('[data-go=mode]');g2.wait_for_timeout(500);g2.mouse.click(195,380);g2.wait_for_timeout(200);g2.mouse.click(195,380);g2.wait_for_timeout(1200);ck('two quick taps on the dragon choose nothing',where(g2)=='#mode split',where(g2));g2.mouse.click(195,380);g2.wait_for_timeout(700);ck('a tap afterwards does',where(g2)=='#levels menu',where(g2))
         g.go_back();g.wait_for_timeout(300);g.go_back();g.wait_for_timeout(300);ck('phone back, twice, is the title',where(g).endswith(' title'),where(g))
         g.click('[data-go=mode]');g.wait_for_timeout(700);g.focus('[data-book=drone]');g.keyboard.press('Enter');g.keyboard.press('Enter');g.wait_for_timeout(700);ck('Enter works, twice does no harm',where(g)=='#levels menu',where(g))
         g.reload();g.wait_for_timeout(500);ck('a reload stays with the drone',g.evaluate("document.querySelectorAll('.tiles button').length")==20,where(g))
@@ -49,7 +46,7 @@ with sync_playwright() as p:
                 if wide:span.setdefault((id,k,s),set()).add(m)
             ck('the wide levels use two octaves',sum(len(v)>1 for v in span.values())>.95*len(span))
         ck(f'{n} notes: pitch, name, label and way home',not bad,bad[:4])
-        ck('levels grow by small steps, own ids',g.evaluate("(()=>{const i=X.LV.map(l=>l.id);return new Set(i).size===92&&X.LV.filter(l=>l.steps).every((l,i)=>l.id==='n'+(i+1)&&l.n===i+1)})()"))
+        ck('levels grow by small steps, own ids',g.evaluate("(()=>{const i=X.LV.map(l=>l.id);return new Set(i).size===107&&X.LV.filter(l=>l.steps).every((l,i)=>l.id==='n'+(i+1)&&l.n===i+1)})()"))
         # the drone really sounds the key: its strongest low tone, at the speed it is played
         import numpy as np
         o=np.array(g.evaluate("Array.from(X.choir(8000).subarray(0,96000))"));S=abs(np.fft.rfft(o));f=np.fft.rfftfreq(96000,1/8000);pk=sorted(f[np.argsort(-S)[:6]]);root=440*2**((47-69)/12);ck('drone recording is a root with fifth and octaves',all(min(abs(12*np.log2(x/root)-t) for t in(0,7,12,19,24,28,31))<.1 for x in pk),[round(12*np.log2(x/root),2) for x in pk])

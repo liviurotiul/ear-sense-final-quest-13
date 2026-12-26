@@ -141,33 +141,37 @@ h3 .jp{font-size:21px;color:#fff;background:#cf2418;padding:5px 5px 6px;border-r
 #vs .nm2{--s:0}#vs .nm2{animation-name:in3}@keyframes in3{0%,18%{transform:translateX(-120%)}32%{transform:none}82%{transform:none;opacity:1}94%,100%{transform:translateX(120%);opacity:0}}
 #wipe{position:fixed;inset:-5% -60%;z-index:19;pointer-events:none;background:linear-gradient(100deg,#0000 0 6%,#ff3a2a 6% 14%,#ffe08a 14% 17%,#0a0418 17% 83%,#ffe08a 83% 86%,#37b9ff 86% 94%,#0000 94%);animation:wipe .42s cubic-bezier(.5,0,.5,1) both}
 @keyframes wipe{from{transform:translateX(-115%)}to{transform:translateX(115%)}}
-/* chords or drone: the screen cut in two along a diagonal */
-#split{position:fixed;inset:0;z-index:3;overflow:hidden;--cut:-27.500vh}
+/* chords, drone or progressions: the screen cut in three along two diagonals */
+#split{position:fixed;inset:0;z-index:3;overflow:hidden;--cut:-15vh}
 #split .half{position:absolute;inset:0;width:100%;padding:0;border:0;border-radius:0;box-shadow:none;transform:none;filter:none;background:linear-gradient(120deg,color-mix(in srgb,var(--a1) 88%,#0000),color-mix(in srgb,var(--a2) 62%,#0000) 62%,color-mix(in srgb,var(--a3) 70%,#0000));color:#fff}
 #split .half::before{content:"";position:absolute;inset:0;background:var(--pt);opacity:.15}
-#split .ha{clip-path:polygon(0 0,100% 0,100% 36.250%,0 63.750%);animation:hfa .42s cubic-bezier(.2,1,.3,1) both}
-#split .hb{clip-path:polygon(0 63.750%,100% 36.250%,100% 100%,0 100%);animation:hfb .42s cubic-bezier(.2,1,.3,1) both;background:linear-gradient(300deg,color-mix(in srgb,var(--a1) 92%,#0000),color-mix(in srgb,var(--a2) 58%,#0000) 66%,color-mix(in srgb,var(--a3) 66%,#0000))}
+#split .ha{clip-path:polygon(0 0,100% 0,100% 26.500%,0 41.500%);animation:hfa .42s cubic-bezier(.2,1,.3,1) both}
+#split .hb{clip-path:polygon(0 41.500%,100% 26.500%,100% 59.500%,0 74.500%);animation:hfb .42s cubic-bezier(.2,1,.3,1) both;background:linear-gradient(300deg,color-mix(in srgb,var(--a1) 92%,#0000),color-mix(in srgb,var(--a2) 58%,#0000) 66%,color-mix(in srgb,var(--a3) 66%,#0000))}
+#split .hc{clip-path:polygon(0 74.500%,100% 59.500%,100% 100%,0 100%);animation:hfa .42s cubic-bezier(.2,1,.3,1) both}
 @keyframes hfa{from{transform:translateX(-105%)}}@keyframes hfb{from{transform:translateX(105%)}}
-#split .lg{position:absolute;left:6%;right:6%;width:88%;height:auto;max-height:22%;transform:rotate(-7deg)}
-#split .jp{position:absolute;font-size:min(46vw,30vh);line-height:1;color:#fff;opacity:.2;letter-spacing:-.06em;white-space:nowrap;transform:rotate(-7deg)}
+#split .lg{position:absolute;left:6%;right:6%;width:88%;height:auto;max-height:15%;transform:rotate(-7deg)}
+#split .jp{position:absolute;font-size:min(40vw,20vh);line-height:1;color:#fff;opacity:.2;letter-spacing:-.06em;white-space:nowrap;transform:rotate(-7deg)}
 #split .cap{position:absolute;left:0;right:0;font:var(--pop);font-size:clamp(23px,6.6vw,34px);line-height:1.1;text-shadow:3px 0 #000,-3px 0 #000,0 3px #000,0 -3px #000,2px 2px #000,-2px 2px #000,4px 6px 0 #000}
 #split .cap small{display:block;font:700 17px/1.3 "Barlow Semi Condensed",sans-serif;color:#ffe08a;text-shadow:0 0 4px #000,0 1px 2px #000,0 0 4px #000}
-#split .ha .lg{top:21%}#split .ha .jp{right:2%;top:4%}#split .ha .cap{top:38%;right:30%}
-#split .hb .lg{top:55%}#split .hb .jp{left:2%;bottom:3%}#split .hb .cap{top:77%;left:10%}
-#split .seam{position:absolute;left:-10%;right:-10%;top:50%;height:9px;margin-top:-5px;background:linear-gradient(#fff,#ffe08a);box-shadow:0 0 26px 8px #fff;transform:rotate(calc(atan2(var(--cut),100vw)));animation:seam .5s both;pointer-events:none}
+#split .ha .lg{top:11%}#split .ha .jp{right:2%;top:2%}#split .ha .cap{top:26%;right:34%}
+#split .hb .lg{top:39.500%}#split .hb .jp{left:2%;top:44%}#split .hb .cap{top:55%;left:-6%}
+#split .hc .lg{top:75%}#split .hc .jp{right:2%;bottom:2%}#split .hc .cap{top:85%;right:6%}
+#split .seam{position:absolute;left:-10%;right:-10%;top:34%;height:9px;margin-top:-5px;background:linear-gradient(#fff,#ffe08a);box-shadow:0 0 26px 8px #fff;transform:rotate(calc(atan2(var(--cut),100vw)));animation:seam .5s both;pointer-events:none}
+#split .s2{top:67%}
 @keyframes seam{0%,45%{transform:rotate(calc(atan2(var(--cut),100vw))) scaleX(0)}}
 #split .bk{position:absolute;left:max(12px,env(safe-area-inset-left,0px));top:max(12px,env(safe-area-inset-top,0px));z-index:2}
 #split .half:active{filter:brightness(1.5)}#split .half:focus-visible{outline:0}#split .half:focus-visible .cap{text-decoration:underline}
-#split.to-chords .hb{transform:translate(30%,105%);transition:transform .28s cubic-bezier(.6,0,1,.6);animation:none}#split.to-drone .ha{transform:translate(-30%,-105%);transition:transform .28s cubic-bezier(.6,0,1,.6);animation:none}
-#split.to-chords .ha .lg,#split.to-drone .hb .lg{animation:hit2 .3s cubic-bezier(.2,1.4,.4,1)}@keyframes hit2{30%{transform:rotate(-4deg) scale(1.22)}}
+#split.to-chords .hb,#split.to-chords .hc,#split.to-drone .hc{transform:translate(30%,105%);transition:transform .28s cubic-bezier(.6,0,1,.6);animation:none}#split.to-drone .ha,#split.to-moves .ha,#split.to-moves .hb{transform:translate(-30%,-105%);transition:transform .28s cubic-bezier(.6,0,1,.6);animation:none}
+#split.to-chords .ha .lg,#split.to-drone .hb .lg,#split.to-moves .hc .lg{animation:hit2 .3s cubic-bezier(.2,1.4,.4,1)}@keyframes hit2{30%{transform:rotate(-4deg) scale(1.22)}}
 #split[class^=to-] .seam{opacity:0;transition:opacity .15s}
 @media(min-aspect-ratio:13/10){
-#split .ha{clip-path:polygon(0 0,60% 0,40% 100%,0 100%)}#split .hb{clip-path:polygon(60% 0,100% 0,100% 100%,40% 100%)}
-#split .seam{left:50%;right:auto;width:9px;height:auto;top:-10%;bottom:-10%;margin:0 0 0 -5px;transform:rotate(calc(atan2(20vw,100vh)))}
-@keyframes seam{0%,45%{transform:rotate(calc(atan2(20vw,100vh))) scaleY(0)}}
-#split .lg{width:36%;max-height:40%}#split .jp{font-size:min(26vw,56vh)}
-#split .ha .lg{left:5%;right:auto;top:30%}#split .ha .jp{left:4%;right:auto;top:8%}#split .ha .cap{left:3%;right:auto;width:36%;top:68%}
-#split .hb .lg{right:5%;left:auto;top:30%}#split .hb .jp{left:auto;right:3%;bottom:6%}#split .hb .cap{right:3%;left:auto;width:42%;top:68%}
+#split .ha{clip-path:polygon(0 0,40% 0,28% 100%,0 100%)}#split .hb{clip-path:polygon(40% 0,72% 0,60% 100%,28% 100%)}#split .hc{clip-path:polygon(72% 0,100% 0,100% 100%,60% 100%)}
+#split .seam{left:34%;right:auto;width:9px;height:auto;top:-10%;bottom:-10%;margin:0 0 0 -5px;transform:rotate(calc(atan2(12vw,100vh)))}#split .s2{left:66%}
+@keyframes seam{0%,45%{transform:rotate(calc(atan2(12vw,100vh))) scaleY(0)}}
+#split .lg{width:25%;max-height:40%}#split .jp{font-size:min(17vw,50vh)}#split .cap{font-size:clamp(17px,2.500vw,32px)}#split .cap small{font-size:15px}
+#split .ha .lg{left:4%;right:auto;top:34%}#split .ha .jp{left:2%;right:auto;top:20%}#split .ha .cap{left:2%;right:auto;width:27%;top:64%}
+#split .hb .lg{left:38%;right:auto;top:34%}#split .hb .jp{left:36%;top:20%}#split .hb .cap{left:33%;right:auto;width:30%;top:64%}
+#split .hc .lg{left:auto;right:3%;top:34%}#split .hc .jp{right:3%;bottom:auto;top:20%}#split .hc .cap{left:auto;right:2%;width:30%;top:64%}
 }
 .dock{position:sticky;bottom:0;padding-block:8px max(16px,env(safe-area-inset-bottom,0px));z-index:2;background:linear-gradient(#06020700,#060207 26px)}
 #info{display:flex;gap:12px;align-items:center;margin-bottom:12px;min-height:72px;padding:8px 12px}
@@ -193,18 +197,19 @@ h3 .jp{font-size:21px;color:#fff;background:#cf2418;padding:5px 5px 6px;border-r
     <div class="head"><h3><span class="cr" data-t="Sound">Sound</span></h3></div><div class="seg soundset"></div><div class="fxset"></div>
     <div class="head"><h3><span class="cr" data-t="Drone">Drone</span></h3></div><div class="seg" id="labels"></div><div id="cadset"></div><p class="note" style="margin-top:0">The cadence plays before each new key.</p>
     <div class="head"><h3><span class="cr" data-t="Score">Score</span></h3><button id="reset">Reset</button></div><p id="total" class="plain"></p>
-    <div class="head"><h3><span class="cr" data-t="Progress">Progress</span></h3></div><div class="seg"><button id="export">Save to file</button><button id="import">Load file</button></div><div class="seg" style="margin-top:8px"><button data-wipe="chords">Reset chords</button><button data-wipe="drone">Reset drone</button></div><input type="file" id="file" accept=".json,application/json" hidden><p id="moved" class="plain" role="status">Carry your medals to another phone or browser.</p>
+    <div class="head"><h3><span class="cr" data-t="Progress">Progress</span></h3></div><div class="seg"><button id="export">Save to file</button><button id="import">Load file</button></div><div class="seg" style="margin-top:8px"><button data-wipe="chords" data-name="Reset chords">Reset chords</button><button data-wipe="drone" data-name="Reset drone">Reset drone</button></div><div class="seg" style="margin-top:8px"><button data-wipe="moves" data-name="Reset progressions">Reset progressions</button></div><input type="file" id="file" accept=".json,application/json" hidden><p id="moved" class="plain" role="status">Carry your medals to another phone or browser.</p>
   </main>
 </div>
 <div id="split" hidden>
   <button class="half ha ch1" data-book="chords"><span class="jp" aria-hidden="true">和音</span><svg class="lg" data-w="bC" aria-hidden="true"><use href="#bC"/></svg><span class="cap"><span class="sr">Chords: </span>Name the chord<small></small></span></button>
   <button class="half hb ch0" data-book="drone"><span class="jp" aria-hidden="true">単音</span><svg class="lg" data-w="bD" aria-hidden="true"><use href="#bD"/></svg><span class="cap"><span class="sr">Drone: </span>Name the note<small></small></span></button>
-  <div class="seam" aria-hidden="true"></div>
+  <button class="half hc ch2" data-book="moves"><span class="jp" aria-hidden="true">進行</span><svg class="lg" data-w="bM" aria-hidden="true"><use href="#bM"/></svg><span class="cap"><span class="sr">Progressions: </span>Name the numbers<small></small></span></button>
+  <div class="seam" aria-hidden="true"></div><div class="seam s2" aria-hidden="true"></div>
   <button class="bk" data-go="title" aria-label="Back to the main menu"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M15 4l-8 8 8 8"/></svg></button>
 </div>
 <div id="menu" hidden>
   <main class="in pad">
-    <div class="bar1" id="sel"><button class="bk" data-go="mode" aria-label="Back to chords or drone"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M15 4l-8 8 8 8"/></svg></button><h2 class="sr">Select level</h2><svg class="lg" viewBox="0 0 7189 1000" aria-hidden="true"><use href="#wS"/></svg><div id="tally"></div></div>
+    <div class="bar1" id="sel"><button class="bk" data-go="mode" aria-label="Back to chords, drone or progressions"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M15 4l-8 8 8 8"/></svg></button><h2 class="sr">Select level</h2><svg class="lg" viewBox="0 0 7189 1000" aria-hidden="true"><use href="#wS"/></svg><div id="tally"></div></div>
     <div id="roster"></div>
   </main>
   <div class="dock"><div class="in"><div id="info" class="win"></div><button class="main" id="fight">Start level</button></div></div>
@@ -340,15 +345,26 @@ h3 .jp{font-size:21px;color:#fff;background:#cf2418;padding:5px 5px 6px;border-r
 #verdict .key{font:var(--pop);font-size:min(31vw,17vh,150px);line-height:1}#verdict .key small{display:block;font-size:26px;color:#ffe08a;text-shadow:2px 0 #000,-2px 0 #000,0 2px #000,0 -2px #000,3px 4px 0 #000}
 @media(min-height:700px){#verdict em:has(+.deg){translate:-50% -135%}}
 @media(max-height:800px){#game.lots #keys{display:none}}
-@media(max-height:640px){#keys{display:none}#streak{height:98px}#num{height:62px}#verdict{width:min(72%,300px)}}
+@media(max-height:640px){#keys{display:none}#game #slots button{height:42px}#game:has(#slots:not([hidden])) #msg b{font-size:20px}#game .opts.nums{grid-auto-rows:minmax(44px,auto);gap:7px 8px}#game #ask:has(#home:not([hidden])) #hear{min-height:44px}#streak{height:98px}#num{height:62px}#verdict{width:min(72%,300px)}}
 .foot{flex:none;padding-block:8px max(16px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}
 .opts.more{-webkit-mask:linear-gradient(#000 calc(100% - 40px),#0002);mask:linear-gradient(#000 calc(100% - 40px),#0002)}
-#hear{width:min(230px,100%);align-self:center;margin-bottom:4px;min-height:54px}
+#ask{display:flex;justify-content:center;gap:14px;margin-bottom:4px}#hear{width:min(230px,100%);min-height:54px}
+#home{flex:0 1 150px;font:var(--pop);font-size:20px;transform:skewX(-8deg);padding:4px}#home[aria-pressed=true]{background:var(--red) padding-box,var(--gold) border-box}
+/* one slot for each chord of a progression: it lights up when its chord sounds */
+#slots{display:flex;justify-content:center;gap:8px;padding-inline:6px}#slots[hidden]{display:none}
+#slots button{position:relative;flex:1 1 0;max-width:92px;height:52px;min-height:0;padding:0;font:var(--pop);font-size:25px;line-height:1;transform:skewX(-8deg);background:linear-gradient(#0a0618ee,#1c1238ee) padding-box,var(--gold) border-box;color:#fff;text-shadow:0 2px 0 #000,0 0 6px #000;opacity:1}
+#slots s{position:absolute;left:14%;right:14%;top:-13px;padding:2px 0 3px;font:700 17px/1 "Barlow Semi Condensed",sans-serif;color:#ffd0c8;background:#1a0305;box-shadow:0 0 0 1px #ff6a55;text-decoration:none;letter-spacing:.06em}
+.opts.nums button,#slots button{letter-spacing:.05em}#slots:has(:nth-child(5)) button{font-size:20px;letter-spacing:0}
+/* the right number where yours was wrong */
+#game #slots .fix{background:linear-gradient(#0a0618ee,#1c1238ee) padding-box,linear-gradient(#7dffb0,#1f9a58) border-box;color:#7dffb0;box-shadow:0 0 14px #2fe08a99;text-shadow:0 2px 0 #000}
+#slots button::after{content:"";position:absolute;inset:-4px;border-radius:inherit;border:3px solid #fff;box-shadow:0 0 18px 4px var(--a2),inset 0 0 14px var(--a2);opacity:0;pointer-events:none}
+#slots.go button::after{animation:lit .8s var(--at) ease-out both}@keyframes lit{0%{opacity:0}6%{opacity:1}70%{opacity:.55}100%{opacity:0}}
+#slots .set,#slots .good,#slots .bad{animation:pop .2s cubic-bezier(.2,1.6,.4,1)}
 .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(60px,auto);gap:9px 8px;max-height:36vh;max-height:36dvh;overflow:hidden auto;padding:2px 6px}
 .opts.many{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(48px,auto)}
 .opts.steps{grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-auto-rows:minmax(56px,auto)}
 .opts button{line-height:1.1;padding:6px 8px;font:var(--pop);font-size:23px;transform:skewX(-8deg);text-shadow:0 2px 0 #000,0 0 6px #000}
-.opts.steps button{font-size:27px;padding-inline:2px}
+.opts.steps button{font-size:27px;padding-inline:2px}@media(max-width:380px){.opts.nums button{font-size:25px}}
 .opts button:disabled{opacity:.6}
 .opts.many button{font:700 15.500px/1.1 "Barlow Semi Condensed",sans-serif;padding-inline:4px}
 #game button.sel{background:var(--red) padding-box,var(--gold) border-box}
@@ -365,12 +381,12 @@ h3 .jp{font-size:21px;color:#fff;background:#cf2418;padding:5px 5px 6px;border-r
 #game{display:grid;max-width:none;grid-template:auto auto auto minmax(0,1fr)/minmax(0,1.08fr) minmax(0,1fr);column-gap:18px;padding-inline:max(14px,env(safe-area-inset-left,0px)) max(14px,env(safe-area-inset-right,0px))}
 #game .hud{padding-top:max(6px,env(safe-area-inset-top,0px))}#clock{height:36px;margin-top:4px}#sec{font-size:38px}#streak{height:88px}#num{height:56px}
 .foot{grid-area:1/2/5/3;min-height:0;padding-block:10px;justify-content:center}
-#hear{flex:none;min-height:46px;margin:0}.opts,.opts.many{max-height:none;min-height:0;grid-auto-rows:minmax(46px,auto)}.opts button{font-size:20px}
+#ask{flex:none;margin:0}#hear{min-height:46px}#slots button{height:44px;font-size:22px}.opts.nums button{font-size:21px}.opts.nums{grid-auto-rows:minmax(44px,auto)}.opts,.opts.many{max-height:none;min-height:0;grid-auto-rows:minmax(46px,auto)}.opts button{font-size:20px}
 #stage{gap:4px}#verdict{width:min(58%,230px)}#verdict em,#verdict em.three{font-size:62px}#verdict em.four{font-size:46px}#msg{padding:2px 14px 4px;font-size:14px}#msg b{font-size:20px}
 #cut{left:-24px;right:-8px;top:-44px;height:132px}
 #title{flex-direction:row;padding-block:8px}#title h1{flex:1 1 56%;min-width:0;margin:0}#title #logo{--h:min(48vw,84vh);width:100%;margin-inline:0;overflow:visible}#cmds .jp{font-size:clamp(34px,14vh,54px);right:8%}#gloom{left:-24px;right:-24px}#cmds,#press{flex:1 1 40%}#cmds button{height:min(25vh,92px)}
 }
-.res #hear,.res #opts,.res #invs{display:none!important}
+.res #ask,.res #slots,.res #opts,.res #invs{display:none!important}
 </style>
 <div id="game" class="in" hidden>
   <div class="hud"><button class="bk" id="back" aria-label="Leave"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M15 4l-8 8 8 8"/></svg></button><span id="lname"></span><span id="goal"></span></div>
@@ -384,8 +400,9 @@ h3 .jp{font-size:21px;color:#fff;background:#cf2418;padding:5px 5px 6px;border-r
     <button id="keys" hidden></button>
   </div>
   <div class="foot" id="foot">
-    <button class="main" id="hear">Play</button>
+    <div id="ask"><button class="main" id="hear">Play</button><button id="home" hidden>Cadence</button></div>
     <div id="invs" hidden><div class="seg" id="invrow"></div></div>
+    <div id="slots" role="group" aria-label="Your numbers" hidden></div>
     <div class="opts" id="opts"></div>
     <div id="result" class="win" hidden></div>
   </div>
