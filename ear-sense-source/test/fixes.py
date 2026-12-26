@@ -47,10 +47,17 @@ with sync_playwright() as p:
     if on('saves'):
         # saves
         for s in ('{"lv":null}','{"on":null}','{"lv":[],"on":"x","invs":null,"sound":4}','garbage','{"lv":{"zz":3},"on":["maj","nope","min"]}','null','[]'):
-            g=page(save=s);start(g);g.click('[data-go=practice]');g.wait_for_timeout(700);a=where(g);g.click('#setup .bk');g.wait_for_timeout(500);levels(g);ck('save '+s,a=='#practice setup' and g.evaluate("document.querySelectorAll('.tiles button').length")==70)
+            g=page(save=s);start(g);g.click('[data-go=practice]');g.wait_for_timeout(700);a=where(g);g.click('#setup .bk');g.wait_for_timeout(500);levels(g);ck('save '+s,a=='#practice setup' and g.evaluate("document.querySelectorAll('.tiles button').length")==71)
+    if on('augdim'): # the level put in later: old medals stay with their levels, it opens after its neighbour and asks for its two chords only
+        g=page(url='http://x.test/#levels',save='{"lv":{"a1":25,"a6":15,"a7":15,"a2":15,"a3":15,"a8":15,"a9":15,"a10":20,"a4":3}}');I=lambda id:g.evaluate("i=>X.LV.findIndex(l=>l.id===i)",id);t=lambda i:g.evaluate("i=>{const e=document.querySelector(`[data-l='${i}']`);return e.className+' '+e.innerText.split(/\\s+/).join(' ')}",i)
+        n=I('a11');ck('it follows Add augmented, before All four triads',[I('a10'),n,I('a4')]==[7,8,9] and g.evaluate("document.querySelector('#roster [aria-pressed=true]').dataset.l")=='8',t(8));ck('medals stay with their levels',t(7).startswith('m1') and not t(9).startswith('lock') and t(10).startswith('lock'),[t(7),t(9),t(10)])
+        g.screenshot(path=TMP+'augdim.png');g.evaluate(f'X.begin({n},true)');Q=[]
+        for _ in range(24):
+            g.wait_for_function('X.q()&&!X.done()',timeout=9000);Q.append(g.evaluate("[X.q().t.id,X.q().k,[...new Set(X.q().notes.map(m=>(m-X.q().notes[0]+48)%12))].sort((a,b)=>a-b)+'',[...document.querySelectorAll('#opts [data-o]')].map(e=>e.dataset.o)+'']"));g.evaluate("document.querySelector(`[data-o=\"${X.q().t.id}\"]`).click()");g.wait_for_timeout(280);g.click('#stage',position={'x':8,'y':8})
+        ck('asks for both, in root position',{(q[0],q[1],q[2]) for q in Q}=={('dim',0,'0,3,6'),('aug',0,'0,4,8')} and all(q[3]=='dim,aug' for q in Q),Q[:2]);ck('and earns its own medal',g.evaluate("[X.S.lv.a11,X.S.lv.a4]")==[24,3],g.evaluate("[X.S.lv.a11,X.S.lv.a4]"))
     if on('keyboard'):
         # keyboard
-        g=page(url='http://x.test/#levels',save='{"lv":{}}');g.evaluate("for(let i=0;i<70;i++)X.S.lv[X.LV[i].id]=25;X.view()");g.focus('.tiles [tabindex="0"]');g.keyboard.press('ArrowRight');g.keyboard.press('ArrowDown');ck('arrows move in the grid',True,g.evaluate("document.activeElement.dataset.l+' '+document.querySelector('#info').textContent.slice(0,40)"));g.keyboard.press('Tab');ck('Tab goes to Start',g.evaluate("document.activeElement.id")=='fight',g.evaluate("document.activeElement.id"))
+        g=page(url='http://x.test/#levels',save='{"lv":{}}');g.evaluate("for(let i=0;i<71;i++)X.S.lv[X.LV[i].id]=25;X.view()");g.focus('.tiles [tabindex="0"]');g.keyboard.press('ArrowRight');g.keyboard.press('ArrowDown');ck('arrows move in the grid',True,g.evaluate("document.activeElement.dataset.l+' '+document.querySelector('#info').textContent.slice(0,40)"));g.keyboard.press('Tab');ck('Tab goes to Start',g.evaluate("document.activeElement.id")=='fight',g.evaluate("document.activeElement.id"))
     if 1:
         # layout
         def lay(g,tag):

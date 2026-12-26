@@ -44,6 +44,7 @@ const CH=[
  ['Triads',[
   ['Add diminished','+dim',[...MM,'dim'],two('a3','a8')],
   ['Add augmented','+aug',[...MM,'aug'],two('a9','a10')],
+  ['Aug or dim','aug/dim',['dim','aug'],[['a11',R]]],
   ['All four triads','Triad',TRI,two('a4','a5')],
   ['Add power chords','+5',[...TRI,'pow'],two('p1','p2')]]],
  ['Sus chords',[
