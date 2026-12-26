@@ -10,7 +10,7 @@ An ear trainer that thinks it is a Japanese arcade fighting game.
 
 The game plays a chord and you have 3 seconds to name it. Around that simple exercise there are flames, slot machine sounds, a shouting announcer and a neon dragon that eats the screen when you slip.
 
-- 71 levels in 9 chapters, from major and minor up to sevenths, ninths, slash chords and inversions
+- 72 levels in 9 chapters, from major and minor up to sevenths, ninths, slash chords and inversions
 - Drone practice: 20 levels in 6 chapters. A low note keeps humming, and you name the note played over it, as a number or as Do Re Mi. After every 5 right answers in a row a cadence blasts in a new key
 - Bronze, silver and gold medals for 15, 20 and 25 right answers in a row, or 20, 30 and 35 over the drone
 - A new flame colour every 5 in a row, up to 35

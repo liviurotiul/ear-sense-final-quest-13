@@ -24,7 +24,7 @@ def ref(id,k):
     return sorted(x+12 if x<b else x for x in r)
 def main(path,part='all'):
     # part: all, theory, or levels such as 1-5. Parts can run side by side
-    lo,hi=(1,71) if part in('all','theory') else map(int,part.split('-'))
+    lo,hi=(1,72) if part in('all','theory') else map(int,part.split('-'))
     src=open(path,encoding='utf-8').read();i=src.rindex('view();\n}')
     src=src[:i]+'window.A={T,LV,ids,build,note,sig,active,S,C:()=>C,q:()=>q,done:()=>done,setC:c=>{C=c},fits:(t,k,a,b)=>sig(T[t],k)===sig(T[a],b)};'+src[i:]
     err=[]
