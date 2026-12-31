@@ -23,7 +23,7 @@ with sync_playwright() as p:
         g.route('**/*',serve(src,late));g.goto('http://x.test/',wait_until='domcontentloaded');g.wait_for_timeout(500);g.click('#title',position={'x':20,'y':20});g.wait_for_timeout(300);return g
     asks=lambda g:g.wait_for_function('X.q()&&!X.done()&&X.q().sure===undefined',timeout=15000)
     L=lambda g,id:g.evaluate("i=>X.LV.findIndex(l=>l.id===i)",id)
-    where=lambda g:g.evaluate("location.hash+' '+['title','split','menu','setup','options','game'].filter(i=>!document.getElementById(i).hidden)")
+    where=lambda g:g.evaluate("location.hash+' '+['title','split','menu','setup','own','options','game'].filter(i=>!document.getElementById(i).hidden)")
     def play(g,id):g.evaluate(f'X.begin({L(g,id)},true)');asks(g)
     slots=lambda g:g.evaluate("[...document.querySelectorAll('#slots button')].map(e=>e.className+':'+e.textContent)")
     if on('split'):
@@ -31,10 +31,10 @@ with sync_playwright() as p:
             g=page(w,h)
             for (x,y),n,name in zip(P,(72,20,15),('chords','drone','moves')):
                 g.click('[data-go=mode]');g.wait_for_timeout(700);g.mouse.click(x,y);g.wait_for_timeout(800);ck(f'{w}x{h} {name} opens its list',where(g)=='#levels menu' and g.evaluate("document.querySelectorAll('.tiles button').length")==n and g.evaluate('X.S.book')==name,where(g))
-                g.click('#menu .bk');g.wait_for_timeout(500);g.click('#split .bk');g.wait_for_timeout(500)
+                g.click('#top .bk');g.wait_for_timeout(500);g.click('#split .bk');g.wait_for_timeout(500)
         g.reload();g.wait_for_timeout(400);ck('the choice is remembered',g.evaluate('X.S.book')=='moves')
         g=page(save='{"book":"moves","n":5,"r":4,"lv":{"a1":25,"n1":22,"r1":12,"r2":5}}');levels(g,'moves');ck('medals at 5, 10 and 15',g.evaluate("[...document.querySelectorAll('.tiles button')].slice(0,4).map(e=>e.className)")==['m1','m0','','lock'] and g.inner_text('#info ul').split()==['5','10','15'])
-        g.click('#menu .bk');g.wait_for_timeout(500);g.click('#split .bk');g.wait_for_timeout(500);g.click('[data-go=options]');g.wait_for_timeout(700);R='[data-wipe=moves]';g.click(R);ck('reset asks',g.inner_text('#moved')=='Erases 2 progression levels. Tap again to do it.',g.inner_text('#moved'));g.wait_for_timeout(700);g.click(R);ck('and resets the progressions alone',g.evaluate('JSON.parse(localStorage.chords1).lv')=={'a1':25,'n1':22} and g.inner_text(R)=='Reset progressions',g.inner_text('#moved'))
+        g.click('#top .bk');g.wait_for_timeout(500);g.click('#split .bk');g.wait_for_timeout(500);levels(g,'moves');g.click('[data-tab=own]');g.wait_for_timeout(300);R='[data-wipe=moves]';g.click(R);ck('reset asks',g.inner_text('#erased')=='Erases 2 progression levels. Tap again to do it.',g.inner_text('#erased'));g.wait_for_timeout(700);g.click(R);ck('and resets the progressions alone',g.evaluate('JSON.parse(localStorage.chords1).lv')=={'a1':25,'n1':22} and g.inner_text(R)=='Reset progressions',g.inner_text('#erased'))
     if on('theory'):
         g=page();ids=g.evaluate('X.LV.map(l=>l.id)');ck('own ids, fifteen levels',len(set(ids))==len(ids) and ids[-15:]==[f'r{i}' for i in range(1,16)])
         seen=set()

@@ -15,8 +15,8 @@ The game plays a chord and you have 3 seconds to name it. Around that simple exe
 - Progressions: 15 levels in 2 chapters so far, major degrees and then slash chords. You hear 3 to 5 chords in a random key and name them by number, such as I, IV or V/3. A Cadence button shows where home is
 - Bronze, silver and gold medals for 15, 20 and 25 right answers in a row, 20, 30 and 35 over the drone, or 5, 10 and 15 progressions
 - A new flame colour every 5 in a row, up to 35
-- Free practice with any mix of 32 chord types, with or without the time limit
-- Piano, guitar and organ sounds
+- Quiet practice without a clock in every mode: any mix of 32 chord types, any notes over the drone, any numbers in a progression. After an answer you can tap the others and compare
+- Three drones to choose from, and piano, guitar or organ for each mode
 
 ## What it is for
 
@@ -29,7 +29,7 @@ Learning to recognise chords, notes within a key and chord progressions by ear, 
 
 It then runs fullscreen and works offline. On an iPhone, use **Share**, then **Add to Home Screen** in Safari.
 
-Medals are kept on the device. **Options > Progress** saves them to a file and loads them on another one. It can also reset the chords, the drone or the progressions on their own.
+Medals are kept on the device. **Options > Progress** saves them to a file and loads them on another one. Each mode has its own options too, where you can reset only that mode.
 
 ## About
 

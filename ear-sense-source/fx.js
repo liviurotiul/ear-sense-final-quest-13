@@ -444,7 +444,7 @@ function draw(){
   const N=TX.N,G=[b.W/2-200*b.z,FX.by,b.z,0];
   FX.ds+=dt*(.3+P*.42);FX.ct+=dt*(6+P*22);
   // lightning: never twice within 1.2 s, nor on top of a blast; each flash is one soft swell
-  if(calm)FX.lt=n-.12;else if(n>FX.nl&&n-FX.lum>.42||n-FX.zoom<.1&&n-FX.lt>1.2&&(n-FX.lum>.42||FX.lum===FX.zoom)){FX.lum=n;FX.ln=Math.random()<.5?[rnd(20,130),rnd(10,110),rnd(0,90)]:[rnd(270,380),rnd(290,390),rnd(0,90)];FX.lt=n;FX.nl=n+1.2+rnd(.8,5.5)*(1.15-P*.8)/nu(4);skyN=0}
+  if(calm)FX.lt=n-.12;else if(FX.easy)FX.nl=n+1.5;else if(n>FX.nl&&n-FX.lum>.42||n-FX.zoom<.1&&n-FX.lt>1.2&&(n-FX.lum>.42||FX.lum===FX.zoom)){FX.lum=n;FX.ln=Math.random()<.5?[rnd(20,130),rnd(10,110),rnd(0,90)]:[rnd(270,380),rnd(290,390),rnd(0,90)];FX.lt=n;FX.nl=n+1.2+rnd(.8,5.5)*(1.15-P*.8)/nu(4);skyN=0}
   const la=n-FX.lt,LF=la<.9?Math.min(1,la*16)*Math.exp(-la*4.5)*(b.play?1:.8):0;
   const hk=n-FX.hit,rage=calm?.2:Math.min(1.6,(hk<2?Math.exp(-hk*(FX.kind<0?1.3:3))*1.5:0)+GL*.35+P*.3+LF*.3+nu(8)),lk=FX.look&&n-FX.seen<5?[(FX.look[0]-b.W/2)/b.z/200,(FX.look[1]-FX.by)/b.z/260-.95]:[Math.sin(t*.43)*.9,Math.sin(t*.31)*.5+.3];
   for(const j of [0,1])FX.eye[j]+=(Math.max(-1,Math.min(1,lk[j]))*[17,4][j]-FX.eye[j])*(calm?1:.1);
