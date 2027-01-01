@@ -10,7 +10,7 @@ with sync_playwright() as p:
     g.goto('http://x.test/',wait_until='domcontentloaded')
     def chords():return [x for x in g.evaluate('ST') if 2.3<x[1]<5.5]
     g.wait_for_timeout(300);print('title waits:',g.is_visible('#press'),g.is_visible('#cmds'));g.click('#title');g.wait_for_timeout(400)
-    for k,v in (('options','#options'),('mode','#split')):
+    for k,v in (('options','#options'),('drills','#split'),('mode','#split')):
         g.click(f'#cmds [data-go={k}]');g.wait_for_timeout(600 if k!='mode' else 3000);print(k,'opens:',g.is_visible(v),end='  ')
         if k!='mode':g.click(f'{v} [data-go=title]');g.wait_for_timeout(450);print('back:',g.is_visible('#cmds'),end='  ')
     g.evaluate("document.querySelector('[data-book=chords]').click()");g.wait_for_timeout(700)

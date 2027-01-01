@@ -827,7 +827,7 @@ function answer(id,k){
 // a medal run has ended: show what it earned
 function summary(run){
   const k=rank(run,lvl),nx=after(lvl)>0&&isOpen(after(lvl));paused=true;keyed=false;drone(null);soft=false;if(C.moves||C.steps)duck(0);sfx('win');sfx('jack',.7);sfx('bell',.75);if(k>1)sfx('boom2',.6);say2('win'+k,.45);if(FX.box)launch(60,()=>[rnd(0,FX.box.W),FX.box.E+20,rnd(-120,120),-rnd(500,1000),rnd(0,.5),rnd(1,1.5),rnd(14,24),1,1,1,1]);
-  result(`<div class="sum">${medal(k)}<div><h2>${MED[k][0]}, ${run} in a row</h2><p>Best in this level: ${bestOf(lvl)}. ${k<2?`${MED[k+1][0]} is at ${at(lvl)[k+1]}.`:'You have the top medal here.'}</p></div></div><div class="two"><button class="main${nx?' alt':''}" data-r="again">Again</button>${nx?`<button class="main" data-r="next">Level ${LV[lvl].n+1}</button>`:'<button class="main alt" data-r="levels">Levels</button>'}</div>`);
+  result(`<div class="sum">${medal(k)}<div><h2>${MED[k][0]}, ${run} in a row</h2><p>Best in this level: ${bestOf(lvl)}. ${k<2?`${MED[k+1][0]} is at ${at(lvl)[k+1]}.`:'You have the top medal here.'}</p></div></div><div class="two"><button class="main${nx?' alt':''}" data-r="again">Again</button>${nx?`<button class="main" data-r="next">Level ${LV[lvl].n+1}</button>`:'<button class="main alt" data-r="levels">Levels</button>'}</div><button data-r="drill">Practise this</button>`);
 }
 function choose(id){
   if(!q||waiting||done&&(lvl!==null||performance.now()-doneAt<400))return;if(C.moves)return done?lone(id.slice(1)):put(id.slice(1));const t=T[id];
@@ -845,8 +845,8 @@ const btn=(a,l,on)=>`<button data-s="${a}" aria-pressed="${!!on}">${l}</button>`
 const full=g=>G[g].every(([i])=>S.on.includes(i));
 const sw=(a,l,on)=>`<button class="sw" data-s="${a}" aria-pressed="${!!on}">${l}</button>`;
 function soundset(){
-  $('soundset').innerHTML=SOUNDS.map(s=>btn('s:'+s,s[0].toUpperCase()+s.slice(1),S.sound===s)).join('');
-  $('humset').innerHTML=Object.keys(HUMS).map(k=>btn('h:'+k,HUMS[k][0],S.drone===k)).join('');$('humnote').textContent=HUMS[S.drone][2];
+  for(const e of document.querySelectorAll('[data-snd]')){const k=e.dataset.snd;e.innerHTML=SOUNDS.map(s=>btn(`s:${k}.${s}`,s[0].toUpperCase()+s.slice(1),S.snd[k]===s)).join('')}
+  for(const e of document.querySelectorAll('.humset'))e.innerHTML=Object.keys(HUMS).map(k=>btn('h:'+k,HUMS[k][0],S.drone===k)).join('');for(const e of document.querySelectorAll('.humnote'))e.textContent=HUMS[S.drone][2];
   $('labels').innerHTML=btn('n:num','1 2 3',S.label==='num')+btn('n:do','Do Re Mi',S.label==='do');$('cadset').innerHTML=sw('cad','<b>Cadence</b>',S.cad);
   document.querySelector('.fxset').innerHTML=sw('voice','<b>Announcer</b>',S.voice)+sw('fx','<b>Hit sounds</b>',S.fx)+sw('drums','<b>Menu music</b>',S.drums);
 }
@@ -865,15 +865,14 @@ function settings(){
 }
 // quick picks for practice: over the drone with the kind of key, then for progressions
 const PD={'1 3 5':[[0,4,7],false],'Five notes':[FIVE,false],'Major':[MAJ,false],'Minor':[MIN,true],'All twelve':[TWELVE,false],'Clear':[[],false]},PM={'I IV V':['I','IV','V'],'I IV V vi':['I','IV','V','vi'],'All seven':['I','ii','iii','IV','V','vi','vii°'],'All with slash':Object.keys(NR),'Clear':[]};
-// the three pages of a mode: levels, practice, options. They share one place in the history, so back always leads to the choice of modes
-const TABS=['levels','practice','own'],NAME={chords:['Chords','bC'],drone:['Drone','bD'],moves:['Progressions','bM']};
+// Play and Practice both ask for a mode first, then open its levels or its practice page
+const NAME={chords:['Chords','bC'],drone:['Drone','bD'],moves:['Progressions','bM']};
 function head(v){
   const b=S.book;$('book').className='on-'+b;$('bname').textContent=NAME[b][0];$('sel').querySelector('.lg').outerHTML=logo(NAME[b][1]);
-  const got=[2,1,0].map(k=>[k,LV.filter((l,i)=>l.book===b&&rank(bestOf(i),i)===k).length]).filter(x=>x[1]);$('tally').innerHTML=got.map(([k,n])=>`<span aria-label="${n} ${MED[k][0]}">${medal(k)}${n}</span>`).join('');
-  for(const e of $('tabs').children)e.setAttribute('aria-pressed',e.dataset.tab===v);
+  const got=[2,1,0].map(k=>[k,LV.filter((l,i)=>l.book===b&&rank(bestOf(i),i)===k).length]).filter(x=>x[1]);const p=v==='practice',at=p?'drills':'mode',from=history.state&&history.state.up,to=from==='levels'||from==='practice'?from:at,bk=$('sel').querySelector('.bk');bk.dataset.go=to;bk.setAttribute('aria-label',to===at?'Back to chords, drone or progressions':to==='levels'?'Back to the levels':'Back to practice'); // a shortcut leads back to where it was taken
+  $('tally').innerHTML=p?'<span class="sd">Practice</span>':got.map(([k,n])=>`<span aria-label="${n} ${MED[k][0]}">${medal(k)}${n}</span>`).join('');
 }
-const own=()=>{calmDown();$('erased').textContent='';soundset()};
-const stuck=()=>$('top').classList.toggle('stuck',scrollY>40);addEventListener('scroll',stuck,{passive:true});
+const stuck=()=>$('top').classList.toggle('stuck',scrollY>4);addEventListener('scroll',stuck,{passive:true});
 const NUM='壱弐参四五六七八九';
 let roster='';
 const halo=document.createElement('span');halo.className='halo';halo.setAttribute('aria-hidden','true');
@@ -888,9 +887,9 @@ function menu(){
   {const e=$('roster').querySelector(`[data-l="${sel}"]`);e.setAttribute('aria-pressed','true');e.tabIndex=0;ring()}
   const l=LV[sel],b=bestOf(sel),o=isOpen(sel),n=l.on.length;
   $('info').className='win ch'+l.c;$('info').innerHTML=`<p><b class="cn">${l.n}. ${l.name}</b>${l.moves?`${l.moves==='block'?'Every chord in root position':l.moves==='band'?'The chords connect, the bass plays the root':`${l.fresh}: the ${l.fresh[0]==='i'?'minor ':''}chord ${l.fresh.split('/')[0]} with its ${l.fresh.endsWith('5')?'fifth':'third'} in the bass`}. 3 to 5 chords, new key every time.`:l.steps?`${n>7?n+' notes':l.on.map(i=>T[i].name).join(', ')} over a drone${l.minor?', minor':''}${l.wide?', two octaves':''}. New key every 5 in a row.`:(n>6?n+' chord types':l.on.map(i=>T[i].name).join(', '))+', '+(l.inv?'root position and '+(l.invs.length>1?'all inversions':l.how):'root position only')+'.'}${b?` Best ${b}.`:''}</p><ul>${at(sel).map((m,k)=>`<li>${medal(b>=m?k:-1)}${m}</li>`).join('')}</ul>`;
-  $('fight').disabled=!o;$('fight').textContent=o?'Start level':`Bronze in level ${l.n-1} first`;$('fight').style.fontSize=o?'':'19px';
+  $('fight').disabled=!o;$('fight').textContent=o?'Start level':`Bronze in level ${l.n-1} first`;$('fight').style.fontSize=o?'':'19px';$('drill').hidden=!o;
 }
-function options(){score();soundset()}
+function options(){calmDown();$('erased').textContent='';score();soundset()}
 let picks=0;
 function picked(){ // choosing a level hits like a move
   const e=$('roster').querySelector(`[data-l="${sel}"]`),o=isOpen(sel),b=e.getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2,cs=getComputedStyle(e),[c1,c2]=['--a2','--a3'].map(k=>rgb(cs.getPropertyValue(k).trim()));
@@ -908,16 +907,29 @@ const nextUp=()=>{const mine=(l,i)=>l.book===S.book,n=LV.findIndex((l,i)=>mine(l
 function turnTo(b){const s=kind();S.book=b;S.sound=S.snd[b];if(ctx&&(s!==kind()||b==='moves'&&!cache[kind()+DEEP]))warm()}
 const SEL={};
 function split(){
-  $('split').className='';needHum();for(const b of $('split').querySelectorAll('[data-book]')){const x=LV.map((l,i)=>[l,i]).filter(y=>y[0].book===b.dataset.book);b.querySelector('small').textContent=`${x.filter(y=>won(y[1])).length} of ${x.length} levels won`}
+  const p=location.hash==='#drills';$('side').textContent=p?'Practice':'Play';$('split').className='';needHum();for(const b of $('split').querySelectorAll('[data-book]')){const x=LV.map((l,i)=>[l,i]).filter(y=>y[0].book===b.dataset.book);b.querySelector('small').textContent=p?`${free(b.dataset.book).on.length} ${{chords:'chords',drone:'notes',moves:'numbers'}[b.dataset.book]} picked`:`${x.filter(y=>won(y[1])).length} of ${x.length} levels won`}
 }
+function shift(b){if(S.book!==b){SEL[S.book]=sel;turnTo(b);sel=SEL[b]===undefined?nextUp():SEL[b];save()}else turnTo(b)}
 function enter(b){
-  const p=$('split'),h=location.hash;if(p.className)return;p.className='to-'+b;audio();if(S.book!==b){SEL[S.book]=sel;turnTo(b);sel=SEL[b]===undefined?nextUp():SEL[b];save()}else turnTo(b);
-  sfx('slash');sfx('sel',.03);sfx('boom',.05,1.1,.8);sfx('stop',.3);buzz(25);if(talking()<=0)say2(any('sel1','sel2'),.05);
+  const p=$('split'),h=location.hash,drill=h==='#drills';if(p.className)return;p.className='to-'+b;audio();shift(b);
+  sfx('slash');sfx('sel',.03);sfx('boom',.05,1.1,.8);sfx('stop',.3);buzz(25);if(!drill&&talking()<=0)say2(any('sel1','sel2'),.05);
   if(!calm){const [at,co]={chords:[.2,'#ff7a1f'],drone:[.5,'#37b9ff'],moves:[.8,'#cf5cff']}[b];launch(60,()=>{const a=rnd(0,6.28),v=rnd(300,1500);return[innerWidth/2,innerHeight*at,Math.cos(a)*v,Math.sin(a)*v,0,rnd(.25,.6),rnd(26,56),0,...rgb(co)]});setTimeout(wipe,130)}
-  setTimeout(()=>{if(location.hash===h)go('levels')},calm?120:330);
+  setTimeout(()=>{if(location.hash===h)go(drill?'practice':'levels')},calm?120:330);
 }
 let viewed=null;
-const VIEWS={title:'title',mode:'split',levels:'menu',practice:'setup',own:'own',options:'options'};
+// from a level to practice with the same sounds, and from practice to the biggest open level that asks only what is picked
+const hop=h=>(history.state&&history.state.up===h?up:go)(h);
+function drill(i,card){
+  const l=LV[i];if(l.book==='chords'){S.on=[...l.on];S.inv=l.inv;if(l.inv)S.invs=[...l.invs]}
+  else if(l.steps)Object.assign(S.pd,{on:l.on.map(x=>+x.slice(1)),minor:l.minor,wide:l.wide});else Object.assign(S.pm,{on:l.on.map(x=>x.slice(1)),band:l.moves!=='block'});
+  shift(l.book);sel=i;save();audio();sfx('sel',0,1.1,.7);buzz(12);card?swap('practice'):hop('practice');
+}
+function trial(){
+  const b=S.book,p=free(b),like=l=>b==='chords'?(l.inv===!!p.inv?2:0)+(l.inv&&l.invs.join()===p.invs.join()?1:0):b==='drone'?(l.minor===p.minor?2:0)+(l.wide===p.wide?1:0):(l.moves==='block')===(p.moves==='block')?1:0;let to=-1,top=-1;
+  LV.forEach((l,i)=>{if(l.book!==b||!isOpen(i)||!l.on.every(x=>p.on.includes(x)))return;const n=l.on.length*4+like(l);if(n>=top){top=n;to=i}});
+  sel=to<0?nextUp():to;audio();sfx('sel',0,1.1,.7);buzz(12);hop('levels');
+}
+const VIEWS={title:'title',mode:'split',drills:'split',levels:'menu',practice:'setup',options:'options'};
 let armed=false; // the title waits for one touch, because browsers allow no sound before it
 function view(){
   viewed=location.hash;clearTimeout(upT);
@@ -925,10 +937,10 @@ function view(){
   if(v!=='title')armed=true;
   if(!g){if(line)line.gain.value=.94;if(playing&&(lvl===null||q&&q.sure!==undefined))walkout();playing=false;idle();if(cur){const x=cur;cur=null;x.g.gain.setTargetAtTime(0,ctx.currentTime,.05);x.s.stop(ctx.currentTime+.4)}}
   for(const i of ['cut','ghost']){const e=$(i);if(e)e.remove()}$('verdict').style.setProperty('--pw',1); // no banner of a level just left
-  $('game').hidden=!g;for(const k in VIEWS)$(VIEWS[k]).hidden=k!==v;$('book').hidden=!TABS.includes(v);if(TABS.includes(v))head(v);
+  $('game').hidden=!g;for(const i of new Set(Object.values(VIEWS)))$(i).hidden=VIEWS[v]!==i;const b=v==='levels'||v==='practice';$('book').hidden=!b;if(b)head(v);
   $('game').className='in'+(g?lvl===null?' easy':' ch'+LV[lvl].c+' vibe':'');FX.easy=!!g&&lvl===null;FX.vibe=g?lvl===null?-1:LV[lvl].c:v==='levels'?LV[sel].c:-1;
   if(g){$('lname').textContent=lvl===null?FREE[S.book]:`${LV[lvl].n}. ${LV[lvl].name}, ${LV[lvl].how.toLowerCase()}`;idle();streak();if(lvl!==null)(again||calm?ready:clash)();again=false}
-  else{setTimeout(music,60);const f=F[1];FX.col=[1,2,3].map(i=>rgb(f[i]));({practice:settings,own,mode:split,levels:menu,options,title:front2})[v]()}
+  else{setTimeout(music,60);const f=F[1];FX.col=[1,2,3].map(i=>rgb(f[i]));({practice(){settings();soundset()},mode:split,drills:split,levels:menu,options,title:front2})[v]()}
   scrollTo(0,0);stuck();if(v==='levels'&&LV[sel].n>3)$('roster').querySelector(`[data-l="${sel}"]`).scrollIntoView({block:'center'}); // back to where you were
   $('opts').scrollTop=0;wake();
 }
@@ -959,11 +971,11 @@ function up(h){
 const flip=(a,x)=>a.includes(x)?a.filter(y=>y!==x):[...a,x];
 // one page of a mode takes the place of another
 function swap(h){if(location.hash==='#'+h)return;try{history.replaceState(history.state,'','#'+h)}catch(e){location.hash=h}view()}
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;audio();sfx('sel',0,1.1,.7);buzz(12);swap(b.dataset.tab)});
-for(const root of [$('setup'),$('own'),$('options')])root.addEventListener('click',e=>{
+$('drill').addEventListener('click',()=>drill(sel));$('trial').addEventListener('click',trial);
+for(const root of [$('setup'),$('options')])root.addEventListener('click',e=>{
   const b=e.target.closest('[data-s]');if(!b)return;const key=b.dataset.s,j=key.indexOf(':'),a=j<0?key:key.slice(0,j),v=key.slice(j+1);
-  if(a==='s'){S.sound=S.snd[S.book]=v;audio();warm();if(S.book==='drone')tryHum();else{sound(build(T.maj,0,0));dip(0,2.2,.15)}}
-  else if(a==='h'){S.drone=v;audio();tryHum()}
+  if(a==='s'){const[k,x]=v.split('.');S.snd[k]=x;shift(k);audio();warm();if(S.book==='drone')tryHum();else{sound(build(T.maj,0,0));dip(0,2.2,.15)}}
+  else if(a==='h'){S.drone=v;shift('drone');audio();tryHum()}
   else if(a==='fx'){S.fx=!S.fx;audio();sfx('hit')}
   else if(a==='voice'){S.voice=!S.voice;audio();say2('sel1')}
   else if(a==='n'){S.label=v;audio();sfx('tap')}
@@ -989,7 +1001,7 @@ for(const root of [$('setup'),$('own'),$('options')])root.addEventListener('clic
     if(a==='name')S.name=!S.name;
     if(a==='r')S.root=v;
   }
-  save();if(root.id==='setup')settings();else soundset();
+  save();if(root.id==='setup')settings();soundset();
   const f=[...root.querySelectorAll('[data-s]')].find(x=>x.dataset.s===key);if(f)f.focus({preventScroll:true});
 });
 $('opts').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(b)choose(b.dataset.o)});
@@ -1004,7 +1016,7 @@ $('keys').addEventListener('click',()=>{if(shown){shown={...shown};sound(shown,t
 // in a level, tapping the stage after an answer skips the wait
 $('stage').addEventListener('click',()=>{const t=performance.now();if(lvl!==null&&done&&t-doneAt>250||turning&&t-turning>250)missedNote()&&autoF?breathe():skip()});
 $('result').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;const r=b.dataset.r;
-  if(r==='again')begin(lvl,true);else if(r==='next'){sel=after(lvl);sel2n=1;begin(sel)}else{sel=nextUp();up('levels')}});
+  if(r==='again')begin(lvl,true);else if(r==='next'){sel=after(lvl);sel2n=1;begin(sel)}else if(r==='drill')drill(lvl,true);else{sel=nextUp();up('levels')}});
 // progress as a file, to carry medals to another phone or browser. Loading never lowers a medal
 $('export').addEventListener('click',()=>{calmDown();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({game:'ear-sense-13',save:S})],{type:'application/json'}));a.download='ear-sense-progress.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);$('moved').textContent='Saved as ear-sense-progress.json.'});
 $('import').addEventListener('click',()=>$('file').click());
@@ -1021,10 +1033,10 @@ let sure=null,sureT=0,sureAt=0;
 const calmDown=()=>{clearTimeout(sureT);if(sure){sure.textContent=sure.dataset.name;sure.classList.remove('sure')}sure=null};
 for(const b of document.querySelectorAll('[data-wipe]')){b.addEventListener('keydown',e=>{if(e.repeat)e.preventDefault()});b.addEventListener('click',()=>{
   if(sure===b&&performance.now()-sureAt<600)return;
-  const k=b.dataset.wipe,L=LV.filter(l=>l.book===k&&S.lv[l.id]),n=L.length,was=sure===b;audio();calmDown();
+  b.parentNode.after($('erased'));const k=b.dataset.wipe,L=LV.filter(l=>l.book===k&&S.lv[l.id]),n=L.length,was=sure===b;audio();calmDown();
   if(!n){sfx('tap');$('erased').textContent=`Nothing to reset in ${k==='moves'?'progressions':k}.`;return}
   if(!was){sfx('lock');sure=b;sureAt=performance.now();b.textContent='Tap again';b.classList.add('sure');$('erased').textContent=`Erases ${n} ${{chords:"chord",drone:"drone",moves:"progression"}[k]} level${n>1?'s':''}. Tap again to do it.`;sureT=setTimeout(()=>{calmDown();$('erased').textContent='Nothing was erased.'},5000);return}
-  for(const l of L)delete S.lv[l.id];delete SEL[k];if(S.book===k)sel=nextUp();save();head('own');sfx('glass');sfx('boom',.02);buzz([30,40,60]);
+  for(const l of L)delete S.lv[l.id];delete SEL[k];if(S.book===k)sel=nextUp();save();sfx('glass');sfx('boom',.02);buzz([30,40,60]);
   $('erased').textContent=`${{chords:'Chords',drone:'Drone',moves:'Progressions'}[k]} reset. You start again at level 1.`;
 })}
 $('roster').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;sel=+b.dataset.l;audio();menu();picked()});

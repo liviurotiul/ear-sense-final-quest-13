@@ -12,7 +12,7 @@ with sync_playwright() as p:
         g.route('**/*',serve(s))
         if save is not None:g.add_init_script("if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('chords1',%r)}"%save)
         g.goto(url,wait_until='domcontentloaded');g.wait_for_timeout(400);return g
-    where=lambda g:g.evaluate("location.hash+' '+['title','split','menu','setup','own','options','game'].filter(i=>!document.getElementById(i).hidden)")
+    where=lambda g:g.evaluate("location.hash+' '+['title','split','menu','setup','options','game'].filter(i=>!document.getElementById(i).hidden)")
     def start(g):g.click('#title',position={'x':20,'y':20});g.wait_for_timeout(500)
     hide="""()=>{Object.defineProperty(document,'hidden',{value:%s,configurable:true});document.dispatchEvent(new Event('visibilitychange'))}"""
     def lose(g,n):
@@ -27,18 +27,17 @@ with sync_playwright() as p:
                 if k.split(':')[0] in('t','k','dn','mn'):g.evaluate("([P,n])=>document.querySelectorAll(P+' [data-s]')[n].click()",[P,n]);g.wait_for_timeout(40);ck('  and back',g.evaluate('localStorage.chords1')!=z)
         all_of('#options')
         for k in('chords','drone','moves'):
-            g.evaluate("k=>{X.go('mode');document.querySelector(`[data-book=${k}]`).click()}",k);g.wait_for_timeout(600)
-            for tab,P in(('own','#own'),('practice','#setup')):g.click(f'[data-tab={tab}]');g.wait_for_timeout(150);all_of(P)
+            g.evaluate("k=>{X.go('drills');document.querySelector(`[data-book=${k}]`).click()}",k);g.wait_for_timeout(700);all_of('#setup')
         z='(({sound,snd,drone,fx,voice,drums,label,cad,pd,pm,on,root})=>JSON.stringify({sound,snd,drone,fx,voice,drums,label,cad,pd,pm,on,root}))';a=g.evaluate(z+'(JSON.parse(localStorage.chords1))');print('   ',a)
-        g.reload();g.wait_for_timeout(500);ck('options kept after reload',a==g.evaluate(z+'(X.S)') and g.evaluate("X.S.sound==='organ'&&X.S.drone==='strings'&&!X.S.fx&&!X.S.voice&&!X.S.drums"),g.evaluate(z+'(X.S)'))
+        g.reload();g.wait_for_timeout(500);ck('options kept after reload',a==g.evaluate(z+'(X.S)') and g.evaluate("Object.values(X.S.snd).every(x=>x==='organ')&&X.S.sound==='organ'&&X.S.drone==='strings'&&!X.S.fx&&!X.S.voice&&!X.S.drums"),g.evaluate(z+'(X.S)'))
     if on('history'):
         # history
         g=page();start(g);n0=g.evaluate('history.length')
         for i in range(3):
             levels(g);g.click('#fight');g.wait_for_timeout(1500);g.click('#back');g.wait_for_timeout(500);w=where(g);g.click('#top .bk');g.wait_for_timeout(600);v=where(g);g.click('#split .bk');g.wait_for_timeout(600)
         ck('arrow to the choice',v.startswith('#mode '),v);ck('arrow from a level',w=='#levels menu',w);ck('arrow to main menu',where(g).endswith(' title'),where(g));ck('history does not grow',g.evaluate('history.length')<=n0+3,g.evaluate('history.length'))
-        g.evaluate("X.go('mode');X.go('practice')");g.wait_for_timeout(700);g.click('#start');g.wait_for_timeout(400);g.click('#back');g.wait_for_timeout(500);ck('arrow from practice',where(g)=='#practice setup',where(g))
-        g.go_back();g.wait_for_timeout(400);ck('phone back from there',where(g)=='#mode split',where(g));g.click('#split .bk');g.wait_for_timeout(500)
+        g.evaluate("X.go('drills');X.go('practice')");g.wait_for_timeout(700);g.click('#start');g.wait_for_timeout(400);g.click('#back');g.wait_for_timeout(500);ck('arrow from practice',where(g)=='#practice setup',where(g))
+        g.go_back();g.wait_for_timeout(400);ck('phone back from there',where(g)=='#drills split',where(g));g.click('#split .bk');g.wait_for_timeout(500)
         levels(g);g.click('#fight');g.wait_for_timeout(1500);g.go_back();g.wait_for_timeout(400);ck('phone back from a level',where(g)=='#levels menu',where(g));g.go_back();g.wait_for_timeout(400);g.go_back();g.wait_for_timeout(400);ck('phone back twice more',where(g).endswith(' title'),where(g))
         g=page();start(g);g.evaluate('X.go("levels")');g.evaluate('X.begin(0,true)');g.wait_for_timeout(300);g.evaluate("()=>{addEventListener('popstate',()=>setTimeout(()=>X.begin(0,true),30),{once:true});document.querySelector('#back').click()}");g.wait_for_timeout(700);ck('back, then a quick new start',where(g)=='#play game',where(g))
         g=page(url='http://x.test/#levels');ck('opens on levels',where(g)=='#levels menu');g.click('#top .bk');g.wait_for_timeout(600);g.click('#split .bk');g.wait_for_timeout(600);ck('arrow without history',where(g)=='#title title',where(g))
@@ -55,7 +54,7 @@ with sync_playwright() as p:
     if on('saves'):
         # saves
         for s in ('{"lv":null}','{"on":null}','{"lv":[],"on":"x","invs":null,"sound":4}','garbage','{"lv":{"zz":3},"on":["maj","nope","min"]}','null','[]'):
-            g=page(save=s);start(g);g.evaluate("X.go('mode');X.go('practice')");g.wait_for_timeout(700);a=where(g);g.click('#top .bk');g.wait_for_timeout(500);g.click('#split .bk');g.wait_for_timeout(500);levels(g);ck('save '+s,a=='#practice setup' and g.evaluate("document.querySelectorAll('.tiles button').length")==72)
+            g=page(save=s);start(g);g.evaluate("X.go('drills');X.go('practice')");g.wait_for_timeout(700);a=where(g);g.click('#top .bk');g.wait_for_timeout(500);g.click('#split .bk');g.wait_for_timeout(500);levels(g);ck('save '+s,a=='#practice setup' and g.evaluate("document.querySelectorAll('.tiles button').length")==72)
     if on('augdim'): # the two levels put in later: old medals stay with their levels, they open after their neighbour and ask for their two chords only
         g=page(url='http://x.test/#levels',save='{"lv":{"a1":25,"a6":15,"a7":15,"a2":15,"a3":15,"a8":15,"a9":15,"a10":20,"a4":3}}');I=lambda id:g.evaluate("i=>X.LV.findIndex(l=>l.id===i)",id);t=lambda i:g.evaluate("i=>{const e=document.querySelector(`[data-l='${i}']`);return e.className+' '+e.innerText.split(/\\s+/).join(' ')}",i)
         n=I('a11');ck('it follows Add augmented, before All four triads',[I('a10'),n,I('a12'),I('a4')]==[7,8,9,10] and g.evaluate("document.querySelector('#roster [aria-pressed=true]').dataset.l")=='8',t(8));ck('medals stay with their levels',t(7).startswith('m1') and t(9).startswith('lock') and not t(10).startswith('lock') and t(11).startswith('lock'),[t(i) for i in(7,9,10,11)])

@@ -71,11 +71,11 @@ h1{width:100%;display:flex;justify-content:center;flex:none}
 #cmds button>*{z-index:1}
 #cmds .jp{position:absolute;right:5%;top:50%;translate:0 -50%;font-size:clamp(46px,9.4vh,78px);letter-spacing:-.08em;color:var(--k2);transform:rotate(-6deg);text-shadow:3px 3px 0 #000,-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000}
 #cmds .lg{position:absolute;left:4.500%;top:50%;translate:0 -50%;height:80%;width:auto;max-width:78%;z-index:2}
-#cmds .c-opt .jp{font-size:clamp(38px,7vh,60px);right:7%}#cmds .c-play .lg{max-width:56%}#cmds .c-opt .lg{max-width:59%}
+#cmds .c-opt .jp,#cmds .c-prac .jp{font-size:clamp(38px,7vh,60px);right:7%}#cmds .c-play .lg{max-width:56%}#cmds .c-opt .lg,#cmds .c-prac .lg{max-width:59%}
 #cmds button:active{filter:brightness(1.9)}
 #cmds .go{animation:goo .3s steps(2) 1}@keyframes goo{0%,60%{filter:invert(1);transform:scale(1.06) skewX(-6deg)}}
-.c-play{--k0:#b30414;--k1:#ff2a1c;--k2:#ffd21f}.c-opt{--k0:#26303f;--k1:#7f93ad;--k2:#e8f2ff}
-#cmds .c-opt{margin-inline:5% 0}
+.c-play{--k0:#b30414;--k1:#ff2a1c;--k2:#ffd21f}.c-prac{--k0:#0a2a8c;--k1:#2f8cff;--k2:#cdeeff}.c-opt{--k0:#26303f;--k1:#7f93ad;--k2:#e8f2ff}
+#cmds .c-prac{margin-inline:2.5%}#cmds .c-opt{margin-inline:5% 0}
 #tally{display:flex;gap:10px;font-weight:700}#tally span{display:flex;align-items:center;gap:4px;text-shadow:0 1px 3px #000,0 0 5px #000}#tally svg{width:22px;height:24px}
 h3{font-size:30px;--face:linear-gradient(#fff 18%,#ffb3a0 44%,#e0101c 58%,#ff5a3a 86%);display:flex;align-items:center;gap:10px}
 h3 .cr{font:400 1em/1 ED,Kanit,sans-serif;-webkit-text-stroke-width:.16em}
@@ -159,6 +159,7 @@ h3 .jp{font-size:21px;color:#fff;background:#cf2418;padding:5px 5px 6px;border-r
 #split .seam{position:absolute;left:-10%;right:-10%;top:34%;height:9px;margin-top:-5px;background:linear-gradient(#fff,#ffe08a);box-shadow:0 0 26px 8px #fff;transform:rotate(calc(atan2(var(--cut),100vw)));animation:seam .5s both;pointer-events:none}
 #split .s2{top:67%}
 @keyframes seam{0%,45%{transform:rotate(calc(atan2(var(--cut),100vw))) scaleX(0)}}
+#side{position:absolute;z-index:2;margin:0;pointer-events:none;left:calc(max(12px,env(safe-area-inset-left,0px)) + 58px);top:calc(max(12px,env(safe-area-inset-top,0px)) + 7px);font:var(--pop);font-size:27px;line-height:1.2;text-shadow:2px 0 #000,-2px 0 #000,0 2px #000,0 -2px #000,3px 4px 0 #000}
 #split .bk{position:absolute;left:max(12px,env(safe-area-inset-left,0px));top:max(12px,env(safe-area-inset-top,0px));z-index:2}
 #split .half:active{filter:brightness(1.5)}#split .half:focus-visible{outline:0}#split .half:focus-visible .cap{text-decoration:underline}
 #split.to-chords .hb,#split.to-chords .hc,#split.to-drone .hc{transform:translate(30%,105%);transition:transform .28s cubic-bezier(.6,0,1,.6);animation:none}#split.to-drone .ha,#split.to-moves .ha,#split.to-moves .hb{transform:translate(-30%,-105%);transition:transform .28s cubic-bezier(.6,0,1,.6);animation:none}
@@ -187,18 +188,33 @@ h3 .jp{font-size:21px;color:#fff;background:#cf2418;padding:5px 5px 6px;border-r
   <button id="press"><span class="jp" aria-hidden="true">押せ！</span><span>Tap to start</span></button>
   <nav id="cmds" aria-label="Main menu" hidden>
     <button data-go="mode" class="c-play"><span class="jp" aria-hidden="true">出陣</span><span class="sr">Play</span><svg class="lg" data-w="bP" aria-hidden="true"><use href="#bP"/></svg></button>
+    <button data-go="drills" class="c-prac"><span class="jp" aria-hidden="true">修行</span><span class="sr">Practice</span><svg class="lg" data-w="bT" aria-hidden="true"><use href="#bT"/></svg></button>
     <button data-go="options" class="c-opt"><span class="jp" aria-hidden="true">設定</span><span class="sr">Options</span><svg class="lg" data-w="bO" aria-hidden="true"><use href="#bO"/></svg></button>
   </nav>
 </div>
 <div id="options" hidden>
   <main class="in pad">
     <div class="bar1"><button class="bk" data-go="title" aria-label="Back to the main menu"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M15 4l-8 8 8 8"/></svg></button><h2>Options</h2><span class="jp" aria-hidden="true">設定</span></div>
+    <div class="chead ch6"><span class="jp" aria-hidden="true">設定</span><h2 class="sr">General</h2><svg class="lg" data-w="bG" aria-hidden="true"><use href="#bG"/></svg></div>
     <div class="head"><h3><span class="cr" data-t="Sound">Sound</span></h3></div><div class="fxset"></div>
     <div class="head"><h3><span class="cr" data-t="Score">Score</span></h3><button id="reset">Reset</button></div><p id="total" class="plain"></p>
     <div class="head"><h3><span class="cr" data-t="Progress">Progress</span></h3></div><div class="seg"><button id="export">Save to file</button><button id="import">Load file</button></div><input type="file" id="file" accept=".json,application/json" hidden><p id="moved" class="plain" role="status">Carry your medals to another phone or browser.</p>
+    <div class="chead ch1"><span class="jp" aria-hidden="true">和音</span><h2 class="sr">Chords</h2><svg class="lg" data-w="bC" aria-hidden="true"><use href="#bC"/></svg></div>
+    <div class="head"><h3><span class="cr" data-t="Instrument">Instrument</span></h3></div><div class="seg" data-snd="chords"></div>
+    <div class="seg gone"><button data-wipe="chords" data-name="Reset chords">Reset chords</button></div>
+    <div class="chead ch0"><span class="jp" aria-hidden="true">単音</span><h2 class="sr">Drone</h2><svg class="lg" data-w="bD" aria-hidden="true"><use href="#bD"/></svg></div>
+    <div class="head"><h3><span class="cr" data-t="Drone">Drone</span></h3></div><div class="seg humset"></div><p class="note humnote" role="status"></p>
+    <div class="head"><h3><span class="cr" data-t="Instrument">Instrument</span></h3></div><div class="seg" data-snd="drone"></div>
+    <div class="head"><h3><span class="cr" data-t="Names">Names</span></h3></div><div class="seg" id="labels"></div><div id="cadset"></div><p class="note" style="margin-top:0">The cadence plays before each new key.</p>
+    <div class="seg gone"><button data-wipe="drone" data-name="Reset drone">Reset drone</button></div>
+    <div class="chead ch2"><span class="jp" aria-hidden="true">進行</span><h2 class="sr">Progressions</h2><svg class="lg" data-w="bM" aria-hidden="true"><use href="#bM"/></svg></div>
+    <div class="head"><h3><span class="cr" data-t="Instrument">Instrument</span></h3></div><div class="seg" data-snd="moves"></div>
+    <div class="seg gone"><button data-wipe="moves" data-name="Reset progressions">Reset progressions</button></div>
+    <p id="erased" class="plain" role="status"></p>
   </main>
 </div>
 <div id="split" hidden>
+  <h2 id="side"></h2>
   <button class="half ha ch1" data-book="chords"><span class="jp" aria-hidden="true">和音</span><svg class="lg" data-w="bC" aria-hidden="true"><use href="#bC"/></svg><span class="cap"><span class="sr">Chords: </span>Name the chord<small></small></span></button>
   <button class="half hb ch0" data-book="drone"><span class="jp" aria-hidden="true">単音</span><svg class="lg" data-w="bD" aria-hidden="true"><use href="#bD"/></svg><span class="cap"><span class="sr">Drone: </span>Name the note<small></small></span></button>
   <button class="half hc ch2" data-book="moves"><span class="jp" aria-hidden="true">進行</span><svg class="lg" data-w="bM" aria-hidden="true"><use href="#bM"/></svg><span class="cap"><span class="sr">Progressions: </span>Name the numbers<small></small></span></button>
@@ -207,14 +223,13 @@ h3 .jp{font-size:21px;color:#fff;background:#cf2418;padding:5px 5px 6px;border-r
 </div>
 <div id="book" hidden>
 <div id="top"><div class="in">
-  <div class="bar1" id="sel"><button class="bk" data-go="mode" aria-label="Back to chords, drone or progressions"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M15 4l-8 8 8 8"/></svg></button><h2 class="sr" id="bname"></h2><svg class="lg"></svg><div id="tally"></div></div>
-  <nav id="tabs" class="seg" aria-label="Pages"><button data-tab="levels">Levels</button><button data-tab="practice">Practice</button><button data-tab="own">Options</button></nav>
+  <div class="bar1" id="sel"><button class="bk" data-go="mode" aria-label="Back"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M15 4l-8 8 8 8"/></svg></button><h2 class="sr" id="bname"></h2><svg class="lg"></svg><div id="tally"></div></div>
 </div></div>
 <div id="menu" hidden>
   <main class="in pad">
     <div id="roster"></div>
   </main>
-  <div class="dock"><div class="in"><div id="info" class="win"></div><button class="main" id="fight">Start level</button></div></div>
+  <div class="dock"><div class="in"><div id="info" class="win"></div><div class="duo"><button class="main" id="fight">Start level</button><button id="drill">Practise</button></div></div></div>
 </div>
 <style>
 .bar1{display:flex;align-items:center;gap:12px;padding-top:max(12px,env(safe-area-inset-top,0px))}
@@ -228,16 +243,18 @@ h3 .jp{font-size:21px;color:#fff;background:#cf2418;padding:5px 5px 6px;border-r
 .sw b{font:var(--pop);font-size:22px}
 .sw::after{content:"";flex:none;width:60px;height:30px;border:2px solid transparent;transform:skewX(-12deg);background:linear-gradient(#e9eef4,#8b96a3) 3px 50%/24px 20px no-repeat,linear-gradient(#14060a,#14060a) padding-box,var(--brz) border-box}
 .sw[aria-pressed=true]::after{background:linear-gradient(#fff,#d6dde6) 29px 50%/24px 20px no-repeat,var(--red) padding-box,var(--gold) border-box}
-#own .sure{background:var(--red) padding-box,var(--gold) border-box;color:#fff;text-shadow:0 1px 2px #000a}
+#options .sure{background:var(--red) padding-box,var(--gold) border-box;color:#fff;text-shadow:0 1px 2px #000a}
 .note{color:var(--soft);font-size:15px;margin-top:12px;text-shadow:0 1px 3px #000,0 0 6px #000}
-/* what the three pages of a mode share */
+/* what the levels and the practice page of a mode share */
 #book{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}#book>div:not(#top){flex:1;display:flex;flex-direction:column}#book main{flex:1 0 auto}
-#top{position:sticky;top:calc(-46px - max(12px,env(safe-area-inset-top,0px)));z-index:3;padding-bottom:6px}#top.stuck{background:linear-gradient(#060207 calc(100% - 16px),#06020700)}
-#tabs{margin-top:max(12px,env(safe-area-inset-top,0px))}#tabs button{font:var(--pop);font-size:clamp(17px,5vw,21px);padding:6px 4px;text-shadow:0 2px 0 #000,0 0 6px #000}
-#roster button{scroll-margin:84px 0 190px}#setup button,#own button{scroll-margin:84px 0 110px}
+#top{position:sticky;top:0;z-index:3;padding-bottom:6px}#top.stuck{background:linear-gradient(#060207 calc(100% - 16px),#06020700)}
+#roster button{scroll-margin:84px 0 190px}#setup button{scroll-margin:84px 0 110px}
 #book:not(.on-chords) .p-chords,#book:not(.on-drone) .p-drone,#book:not(.on-moves) .p-moves{display:none}
 #dnotes,#mnums,#mslash{grid-template-columns:repeat(4,minmax(0,1fr))}#dnotes button,#mnums button,#mslash button{font:var(--pop);font-size:22px;letter-spacing:.03em}
-@media(max-height:480px){#top{top:0}#top .in{display:flex;align-items:flex-end;gap:16px}#sel{flex:1 1 0}#tabs{flex:0 0 54%;margin-top:0}#tabs button{min-height:46px}#sel .lg{height:38px}}
+@media(max-height:480px){#sel .lg{height:38px}}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}.duo .main{font-size:clamp(19px,5.6vw,25px);padding-inline:8px}.duo button:not(.main){font:var(--pop);font-size:clamp(16px,4.6vw,20px);padding:6px 14px;transform:skewX(-8deg);border-width:3px}.duo:has(#drill[hidden]){grid-template-columns:minmax(0,1fr)}
+#tally .sd{font:var(--pop);font-size:21px;text-shadow:0 2px 0 #000,0 0 8px #000}
+#options .chead{margin-top:34px}#options .bar1+.chead{margin-top:20px}#options .chead .lg{height:42px}#options .chead+.head{margin-top:14px}.gone{margin-top:22px}#result>[data-r]{width:100%;min-height:50px;font:var(--pop);font-size:19px;transform:skewX(-8deg)}
 </style>
 <div id="setup" hidden>
   <main class="in pad">
@@ -248,19 +265,11 @@ h3 .jp{font-size:21px;color:#fff;background:#cf2418;padding:5px 5px 6px;border-r
     <p class="note">These slash chords have a bass note from outside the triad. C/E and C/G are inversions.</p>
     <div class="head"><h3><span class="cr" data-t="Root note">Root note</span></h3></div><div class="seg" id="rootset"></div>
     </div>
-    <div class="p-drone"><div class="head"><h3><span class="cr" data-t="Quick picks">Quick picks</span></h3></div><div class="grid" id="dpicks"></div><div class="head"><h3><span class="cr" data-t="Notes">Notes</span></h3></div><div class="grid" id="dnotes"></div><div class="head"><h3><span class="cr" data-t="Kind of key">Kind of key</span></h3></div><div class="seg" id="dkey"></div><div class="head"><h3><span class="cr" data-t="Range">Range</span></h3></div><div class="seg" id="dwide"></div><div class="head"><h3><span class="cr" data-t="Key">Key</span></h3></div><div class="seg" id="droot"></div><p class="note">A random key changes after every 5 right in a row.</p></div>
+    <div class="p-drone"><div class="head"><h3><span class="cr" data-t="Quick picks">Quick picks</span></h3></div><div class="grid" id="dpicks"></div><div class="head"><h3><span class="cr" data-t="Notes">Notes</span></h3></div><div class="grid" id="dnotes"></div><div class="head"><h3><span class="cr" data-t="Drone">Drone</span></h3></div><div class="seg humset"></div><p class="note humnote" role="status"></p><div class="head"><h3><span class="cr" data-t="Kind of key">Kind of key</span></h3></div><div class="seg" id="dkey"></div><div class="head"><h3><span class="cr" data-t="Range">Range</span></h3></div><div class="seg" id="dwide"></div><div class="head"><h3><span class="cr" data-t="Key">Key</span></h3></div><div class="seg" id="droot"></div><p class="note">A random key changes after every 5 right in a row.</p></div>
     <div class="p-moves"><div class="head"><h3><span class="cr" data-t="Quick picks">Quick picks</span></h3></div><div class="grid" id="mpicks"></div><div class="head"><h3><span class="cr" data-t="Numbers">Numbers</span></h3></div><div class="grid" id="mnums"></div><div class="head"><h3><span class="cr" data-t="Slash chords">Slash chords</span></h3></div><div class="grid" id="mslash"></div><div class="head"><h3><span class="cr" data-t="Style">Style</span></h3></div><div class="seg" id="mband"></div><p class="note" id="mnote"></p><div class="head"><h3><span class="cr" data-t="Chords in a row">Chords in a row</span></h3></div><div class="seg" id="mlen"></div><p class="note">Grows: 3 chords, 4 from a streak of 5, 5 from 10.</p><div class="head"><h3><span class="cr" data-t="Key">Key</span></h3></div><div class="seg" id="mroot"></div></div>
     <p class="note">No clock here. After an answer, tap the others to compare.</p>
   </main>
-  <div class="dock"><div class="in"><button class="main" id="start"></button></div></div>
-</div>
-<div id="own" hidden>
-  <main class="in pad">
-    <div class="p-drone"><div class="head"><h3><span class="cr" data-t="Drone">Drone</span></h3></div><div class="seg" id="humset"></div><p class="note" id="humnote" role="status"></p></div>
-    <div class="head"><h3><span class="cr" data-t="Instrument">Instrument</span></h3></div><div class="seg" id="soundset"></div>
-    <div class="p-drone"><div class="head"><h3><span class="cr" data-t="Names">Names</span></h3></div><div class="seg" id="labels"></div><div id="cadset"></div><p class="note" style="margin-top:0">The cadence plays before each new key.</p></div>
-    <div class="head"><h3><span class="cr" data-t="Progress">Progress</span></h3></div><div class="seg"><button class="p-chords" data-wipe="chords" data-name="Reset chords">Reset chords</button><button class="p-drone" data-wipe="drone" data-name="Reset drone">Reset drone</button><button class="p-moves" data-wipe="moves" data-name="Reset progressions">Reset progressions</button></div><p id="erased" class="plain" role="status"></p>
-  </main>
+  <div class="dock"><div class="in"><div class="duo"><button class="main" id="start"></button><button id="trial">Test me</button></div></div></div>
 </div>
 </div>
 <style>

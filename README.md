@@ -29,7 +29,7 @@ Learning to recognise chords, notes within a key and chord progressions by ear, 
 
 It then runs fullscreen and works offline. On an iPhone, use **Share**, then **Add to Home Screen** in Safari.
 
-Medals are kept on the device. **Options > Progress** saves them to a file and loads them on another one. Each mode has its own options too, where you can reset only that mode.
+Medals are kept on the device. **Options > Progress** saves them to a file and loads them on another one. Each mode can also be reset by itself there.
 
 ## About
 

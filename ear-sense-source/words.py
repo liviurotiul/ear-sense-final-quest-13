@@ -2,7 +2,7 @@ from letters import *
 def tgrad(id,n):return f'<linearGradient id="{id}" gradientUnits="userSpaceOnUse" x2="0" y2="860">'+''.join(f'<stop offset="{o}" stop-color="var(--{n}{i+1})"/>' for i,o in enumerate((.05,.33,.5,.55,.68,.95)))+'</linearGradient>'
 W=[('wR','RIGHT','gGold',dict(mode='rise',grow=.42,seed=2,arc=.02)),('wF','FAIL','gBad',dict(mode='ends',grow=.35,arc=0,seed=4)),('wY','READY','gSteel',dict(mode='mid',grow=.4,arc=0,seed=6)),
 ('t1','ON FIRE','gTier',dict(mode='rise',grow=.35,arc=0,seed=8)),('t2','BLAZE','gTier',dict(mode='rise',grow=.4,arc=0,seed=9)),('t3','GOLDEN FLAME','gTier',dict(mode='ends',grow=.3,arc=0,seed=10)),('t4','SPIRIT FLAME','gTier',dict(mode='ends',grow=.3,arc=0,seed=11)),('t5','BLUE FLAME','gTier',dict(mode='rise',grow=.3,arc=0,seed=12)),('t6','VOID FLAME','gTier',dict(mode='ends',grow=.3,arc=0,seed=13)),('t7','RAINBOW FLAME','gRain',dict(mode='ends',grow=.3,arc=0,seed=14)),
-('bP','PLAY','gGold',dict(mode='rise',grow=.45,arc=0,seed=51)),('bO','OPTIONS','gSteel',dict(mode='rise',grow=.3,arc=0,seed=52)),
+('bP','PLAY','gGold',dict(mode='rise',grow=.45,arc=0,seed=51)),('bO','OPTIONS','gSteel',dict(mode='rise',grow=.3,arc=0,seed=52)),('bT','PRACTICE','gC0',dict(mode='rise',grow=.3,arc=0,seed=53)),('bG','GENERAL','gSteel',dict(mode='ends',grow=.3,arc=0,seed=57)),
 ('bC','CHORDS','gGold',dict(mode='rise',grow=.4,arc=0,seed=54)),('bD','DRONE','gSteel',dict(mode='ends',grow=.4,arc=0,seed=55)),
 ('bM','PROGRESSIONS','gVio',dict(mode='rise',grow=.25,arc=0,seed=56)),
 ('wL','LEVEL','gGold',dict(mode='ends',grow=.4,arc=0,seed=31)),
@@ -14,7 +14,7 @@ KN=[('HOME',7),('FIVE NOTES',3),('MAJOR',5),('MINOR',2),('TENSION',6),('WIDE',8)
 def sheet():
     A={};S=[]
     for id,t,f,o in W:
-        side={'wC':('#1c2c66',''),'wY':('#1c2c66',''),'m1':('#1c2c66',''),'wF':('#3a0208',''),'bD':('#1c2c66',''),'bO':('#1c2c66',''),'bM':('#3d0a78','')}.get(id,('#7a1206',''))
+        side={'wC':('#1c2c66',''),'wY':('#1c2c66',''),'m1':('#1c2c66',''),'wF':('#3a0208',''),'bD':('#1c2c66',''),'bO':('#1c2c66',''),'bT':('#0a1f7a',''),'bG':('#1c2c66',''),'bM':('#3d0a78','')}.get(id,('#7a1206',''))
         if f=='gTier':side=('var(--f0,#5a0a06)','')
         s,a=logo(id,t,f,side=side,**o);S.append(s);A[id]=round(a,3)
     for id,i,t in [(f'c{i}',i,t) for i,t in enumerate(CN)]+[(f'k{k}',i,t) for k,(t,i) in enumerate(KN)]:
