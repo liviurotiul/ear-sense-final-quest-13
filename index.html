@@ -739,7 +739,7 @@ const ids=Object.values(G).flat().map(x=>x[0]);
 
 const P={'Major and minor':['maj','min'],'Triads':['maj','min','dim','aug'],'Triads and sevenths':['maj','min','dim','aug','maj7','7','m7','hd','dim7'],'Everything':ids,'Clear':[]};
 let S={on:['maj','min','dim','aug'],inv:false,invs:[1,2,3],name:false,root:'random',sound:'piano',r:0,n:0,streak:0,best:0,fx:true,voice:true,drums:true,label:'num',cad:true,book:'chords',drone:'choir',snd:{},pd:{},pm:{},lv:{}}; // snd: the instrument of each mode. pd, pm: what practice over the drone and with progressions asks
-const SOUNDS=['piano','guitar','organ'],HUMS={choir:['Choir',.15,'Voices that swell and fade.'],deep:['Deep',.15,'One plain low note. The easiest to hear past.'],strings:['Strings',.15,'Warm low strings.']}; // name, loudness, in words
+const SOUNDS=['piano','guitar','organ'],HUMS={choir:['Choir',.2,'Voices that swell and fade.'],deep:['Deep',.21,'One plain low note. The easiest to hear past.'],strings:['Strings',.21,'Warm low strings.']}; // name, loudness, in words
 try{const o=JSON.parse(localStorage.getItem('chords1'));if(o)for(const k in S){const a=S[k],b=o[k];if(b!==null&&b!==undefined&&typeof a===typeof b&&Array.isArray(a)===Array.isArray(b))S[k]=b}S.on=S.on.filter(i=>ids.includes(i));S.invs=S.invs.filter(i=>i>0&&i<4)}catch(e){}
 S.best=Math.max(S.best,S.streak);
 if(!['drone','moves'].includes(S.book))S.book='chords';
@@ -887,25 +887,25 @@ function audio(){
   if(ctx.state!=='running'&&!document.hidden)ctx.resume();
 }
 const hz=m=>440*2**((m-69)/12);
-function pluck(m,sr){
-  const d=sr/hz(m)-.5,n=Math.floor(sr*3),o=new Float32Array(n),st=Math.ceil(d)+2;let q=0,p=0;
+function pluck(m,sr,long){
+  const dull=long?.25:.5,d=sr/hz(m)-dull,n=Math.floor(sr*(long?4.5:3)),keep=long?Math.max(.9985,Math.exp(-.35/hz(m))):.997,o=new Float32Array(n),st=Math.ceil(d)+2;let q=0,p=0;
   for(let i=0;i<st;i++){q+=.45*(Math.random()*2-1-q);o[i]=q}
-  for(let i=st;i<n;i++){const x=i-d,j=Math.floor(x),r=x-j,a=o[j]*(1-r)+o[j+1]*r;o[i]=.997*.5*(a+p);p=a}
+  for(let i=st;i<n;i++){const x=i-d,j=Math.floor(x),r=x-j,a=o[j]*(1-r)+o[j+1]*r;o[i]=keep*((1-dull)*a+dull*p);p=a}
   return o;
 }
-function partials(m,sr,organ){
-  const amps=organ?[1,.6,.35,.25,0,.12]:[1,.5,.3,.18,.1,.06,.04],n=Math.floor(sr*(organ?2.2:3)),o=new Float32Array(n);
+function partials(m,sr,organ,long){
+  const amps=organ?[1,.6,.35,.25,0,.12]:[1,.5,.3,.18,.1,.06,.04],n=Math.floor(sr*(long?organ?3.6:4.5:organ?2.2:3)),o=new Float32Array(n);
   amps.forEach((a,i)=>{
-    const h=i+1,w=2*Math.PI*hz(m)*h*(organ?1:Math.sqrt(1+.0004*h*h))/sr,c=2*Math.cos(w),k=organ?1:Math.exp(-(2+i*1.1)/sr);
+    const h=i+1,w=2*Math.PI*hz(m)*h*(organ?1:Math.sqrt(1+.0004*h*h))/sr,c=2*Math.cos(w),k=organ?1:Math.exp(-(2+i*1.1)*(long?.45:1)/sr);
     let y1=Math.sin(i*2),y2=Math.sin(i*2-w),e=a; // sine by recurrence, partials out of phase
     for(let j=0;j<n;j++){o[j]+=y1*e;const y=c*y1-y2;y2=y1;y1=y;e*=k}
   });
   return o;
 }
 // one note, faded at both ends and scaled to a peak of 1
-const note=(m,sr)=>cache[S.sound+m]||(cache[S.sound+m]=tone(S.sound,m,sr));
+const kind=()=>S.sound+(S.book==='drone'?'+':''),note=(m,sr)=>cache[kind()+m]||(cache[kind()+m]=tone(kind(),m,sr)); // over the drone a note rings on for longer: piano+, guitar+, organ+
 function tone(kind,m,sr){
-  const o=kind==='guitar'?pluck(m,sr):partials(m,sr,kind==='organ'),n=o.length,a=sr*(kind==='organ'?.04:.012),z=sr*.4;
+  const long=kind.endsWith('+'),organ=kind.startsWith('organ'),o=kind.startsWith('guitar')?pluck(m,sr,long):partials(m,sr,organ,long),n=o.length,a=sr*(organ?.04:.012),z=sr*.4;
   // thin the lows, which small speakers turn into buzz, and soften the edge
   const hp=Math.exp(-2*Math.PI*170/sr),lp=1-Math.exp(-2*Math.PI*4500/sr);
   for(let i=0,x1=0,y=0,l=0;i<n;i++){const x=o[i];y=hp*(y+x-x1);x1=x;l+=lp*(y-l);o[i]=l}
@@ -938,16 +938,17 @@ function phrase(ev){
 // The drones, twelve seconds in stereo. Every wave fits those seconds a whole number of times, so the loop has no seam, and one
 // recording serves all twelve keys. Choir: a root with its fifth, a slow choir of overtones that swell one by one. Deep and strings
 // have no fifth and little above the root's octaves, so that the note played over them stands clear
+const LOWEST=33; // the drone's lowest key, A, 55 Hz; it sounds from there up to A flat
 function choir(sr,kind='choir'){
-  const len=12,n=sr*len,o=new Float32Array(n*2),F=hz(47),B=256;let pk=0,id=0;
+  const len=12,n=sr*len,o=new Float32Array(n*2),F=hz(LOWEST+5),B=256;let pk=0,id=0;
   const part=(f,a,sw=.38)=>{ // a steady wave; its loudness drifts differently on the left and on the right
     const w=2*Math.PI*Math.round(f*len)/len/sr,c=2*Math.cos(w),k=id++,turns=[1,2,3,5][k%4],env=(i,s)=>a*(1-sw+sw*Math.sin(2*Math.PI*turns*i/n+k*2.4+s*1.3));let y1=Math.sin(k),y2=Math.sin(k-w);
     for(let i=0;i<n;i+=B){const m=Math.min(B,n-i),l0=env(i,0),r0=env(i,1),dl=(env(i+m,0)-l0)/m,dr=(env(i+m,1)-r0)/m;for(let j=0;j<m;j++){o[i+j]+=y1*(l0+dl*j);o[n+i+j]+=y1*(r0+dr*j);const y=c*y1-y2;y2=y1;y1=y}}};
-  if(kind==='deep'){part(F,1,0);part(F*2,.65,.04);part(F*2+.17,.18,0);part(F*3,.05,.1);part(F*4,.4,.1);part(F*8,.15,.1)} // the upper octaves carry it on a phone, whose speaker has no lows
-  else if(kind==='strings')for(let k=1;k<11;k++){const a=(k<2?.8:1/k)*Math.exp(-((F*k/900)**2))*(k%4?1:1.6)*(k%3?1:.45)*(k%5?1:.2)*(k%7?1:.2);part(F*k,a,.12);part(F*k+k*.085,a*.45,.25);part(F*k-k*.17,a*.35,.25)}
+  if(kind==='deep'){part(F,1.15,0);part(F*2,.7,.04);part(F*2+.17,.18,0);part(F*3,.05,.1);part(F*4,.62,.1);part(F*8,.3,.1)} // the upper octaves carry it on a phone, whose speaker has no lows
+  else if(kind==='strings')for(let k=1;k<11;k++){const a=(k<2?1.15:1.1/k)*Math.exp(-((F*k/900)**2))*(k%4?1:2.6)*(k%3?1:.45)*(k%5?1:.2)*(k%7?1:.2);part(F*k,a,.12);part(F*k+k*.085,a*.45,.25);part(F*k-k*.17,a*.35,.25)}
   else{
-    for(let k=1;k<15;k++){const a=(k<2?.6:1.1/k)*(k%3?1:.8)*(k%5?k%7?1:.35:.22);part(F*k,a);if(k>1&&k<9)part(F*k+k*.09,a*.5)} // the third and the seventh among the overtones stay quiet, and on a small speaker the root must stay stronger than the fifth
-    for(let k=1;k<8;k++)part(F*1.5*k-.1,(k<2?.5:.3/k)*(k%5?1:.22));
+    for(let k=1;k<15;k++){const a=(k<2?.95:1.1/k)*(k%4?1:k%8?1.5:2)*(k%3?1:.62)*(k%5?k%7?1:.35:.22);part(F*k,a);if(k>1&&k<9)part(F*k+k*.09,a*.5)} // the third and the seventh among the overtones stay quiet, and on a small speaker the root must stay stronger than the fifth
+    for(let k=1;k<8;k++)part(F*1.5*k-.1,(k<2?.5:k<4?.3/k:.21/k)*(k%5?1:.22));
   }
   for(const x of o)pk=Math.max(pk,Math.abs(x));for(let i=0;i<o.length;i++)o[i]/=pk;
   return o;
@@ -966,15 +967,15 @@ function keepHum(k,o,sr){
 // the chosen drone by itself, then with a note over it, under the menu's music
 let tryT=0;
 function tryHum(){
-  clearTimeout(tryT);drone(null);drone(0);let n=0;dip(0,8,.04);
-  const go=()=>{if(!hum)return;if(!hum.s)return void(tryT=setTimeout(go,60));if(n++)return dip(0,.3,.04),drone(null);tryT=setTimeout(()=>{if(!hum)return;strike(mix({notes:[67]},false,ctx.sampleRate));tryT=setTimeout(go,2400)},900)};go();
+  clearTimeout(tryT);drone(null);drone(0);let n=0;dip(0,9,.04);
+  const go=()=>{if(!hum)return;if(!hum.s)return void(tryT=setTimeout(go,60));if(n++)return dip(0,.3,.04),drone(null);tryT=setTimeout(()=>{if(!hum)return;strike(mix({notes:[67]},false,ctx.sampleRate));tryT=setTimeout(go,3200)},900)};go();
 }
 // Sound the drone of key k, `late` seconds from now; null ends it. There is never more than one, plus one that is fading out
 function drone(k,late=0){
   if(!ctx)return;const t=ctx.currentTime;
   if(hum&&(hum.k!==k||hum.at>t+.05)){const h=hum;hum=null;if(h.s){const g=h.g.gain,v=g.value;g.cancelScheduledValues(t);g.setValueAtTime(v,t);g.linearRampToValueAtTime(0,t+.35);h.s.stop(t+.4);h.s.onended=()=>h.g.disconnect()}}
   if(k===null||hum)return;const h=hum={k,at:t+late};if(!humOk())return needHum();
-  const s=h.s=ctx.createBufferSource(),g=h.g=ctx.createGain();s.buffer=humB;s.loop=true;s.playbackRate.value=2**((42+mod(k-6,12)-47)/12);
+  const s=h.s=ctx.createBufferSource(),g=h.g=ctx.createGain();s.buffer=humB;s.loop=true;s.playbackRate.value=2**((mod(k-LOWEST,12)-5)/12);
   g.gain.value=0;g.gain.setValueAtTime(0,h.at);g.gain.linearRampToValueAtTime(HUMS[humK][1],h.at+.6);s.connect(g);g.connect(ctx.destination);s.start(h.at,Math.random()*11);
 }
 function humTo(x){if(hum&&hum.s){const t=ctx.currentTime,g=hum.g.gain,v=g.value;g.cancelScheduledValues(t);g.setValueAtTime(v,t);g.linearRampToValueAtTime(HUMS[humK][1]*x,t+.25)}}
@@ -983,10 +984,10 @@ function humTo(x){if(hum&&hum.s){const t=ctx.currentTime,g=hum.g.gain,v=g.value;
 // render the notes of the chosen instrument ahead of time, one per idle moment
 let warming=0;const DEEP=41; // only the band's bass goes below 48
 function warm(){
-  const me=++warming,s=S.sound;let m=S.book==='moves'?DEEP:48,turn=0;for(const k in cache)if(!k.startsWith(s))delete cache[k];
+  const me=++warming,s=kind();let m=S.book==='moves'?DEEP:48,turn=0;for(const k in cache)if(k.replace(/\d+$/,'')!==s)delete cache[k];
   if(helper()){asked.clear();const sr=ctx.sampleRate,ks=Object.keys(LEN).filter(k=>!fxs[k]);for(;m<78;m++){if(!cache[s+m])order(1,s,m,sr);if(ks.length)order(0,ks.shift(),0,sr)}for(const k of ks)order(0,k,0,sr);return}
   const later=f=>window.requestIdleCallback?requestIdleCallback(f,{timeout:120}):setTimeout(f,16);
-  const go=()=>{if(me!==warming||s!==S.sound)return;const k=Object.keys(LEN).find(k=>!fxs[k]);if(k&&(m>=78||turn++%2))forge(k);else if(m<78)note(m++,ctx.sampleRate);else return;later(go)};later(go);
+  const go=()=>{if(me!==warming||s!==kind())return;const k=Object.keys(LEN).find(k=>!fxs[k]);if(k&&(m>=78||turn++%2))forge(k);else if(m<78)note(m++,ctx.sampleRate);else return;later(go)};later(go);
 }
 // hits and whooshes: noise and clangs with no pitch, so they never colour the next chord
 const fxs={};
@@ -1030,7 +1031,7 @@ function getSong(){if(song||!S.drums)return;load('music.js').then(()=>{const c=c
 function music(){
   if(!S.drums||!ctx||tune||!$('game').hidden)return;if(!song)return getSong();
   const s=ctx.createBufferSource(),g=ctx.createGain(),t=ctx.currentTime,{pre,loop}=window.SONG;s.buffer=song;s.loop=true;s.loopStart=pre;s.loopEnd=pre+loop;
-  g.gain.value=0;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(SONGVOL,t+.25);s.connect(g);g.connect(ctx.destination);s.start(t,pre+songAt);tune={s,g,t,loop};if(hum)dip(0,8,.04)}
+  g.gain.value=0;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(SONGVOL,t+.25);s.connect(g);g.connect(ctx.destination);s.start(t,pre+songAt);tune={s,g,t,loop};if(hum)dip(0,9,.04)}
 function still(){if(!tune)return;const t=ctx.currentTime,d=tune;tune=null;songAt=(songAt+t-d.t)%d.loop;d.g.gain.cancelScheduledValues(t);d.g.gain.setValueAtTime(d.g.gain.value,t);d.g.gain.linearRampToValueAtTime(0,t+.25);d.s.stop(t+.3);d.s.onended=()=>d.g.disconnect()}
 function dip(late,len,to=.4){if(!tune)return;const d=tune.g.gain,n=ctx.currentTime,t=n+late,e=t+len;d.cancelScheduledValues(n);d.setValueAtTime(d.value,n);d.linearRampToValueAtTime(SONGVOL*to,t+.06);d.setValueAtTime(SONGVOL*to,e);d.linearRampToValueAtTime(SONGVOL,e+.5)} // under a shout or a chord
 const LOUD={hit:.24,up:.22,no:.24,go:.2,sel:.2,lock:.18,start:.2,tap:.12,back:.16,reach:.2,tock:.1,coin:.14,glass:.13,slash:.17,win:.24,
@@ -1101,8 +1102,8 @@ function wave(kind,sr){
 let smith=null;const asked=new Set();
 function helper(){
   if(smith!==null)return smith;
-  try{const u=URL.createObjectURL(new Blob([`const LEN=${JSON.stringify(LEN)},LOUD=${JSON.stringify(LOUD)},hz=${hz};${pluck}${partials}${tone}${wave}${choir}onmessage=e=>{const[t,k,m,sr]=e.data,o=t>1?choir(sr,k):t?tone(k,m,sr):wave(k,sr);postMessage([t,k,m,sr,o],[o.buffer])}`],{type:'text/javascript'}));
-    smith=new Worker(u);smith.onmessage=e=>{const[t,k,m,sr,o]=e.data;if(t>1)keepHum(k,o,sr);else if(!t){if(!fxs[k])keep(k,o,sr)}else if(k===S.sound&&sr===ctx.sampleRate&&!cache[k+m])cache[k+m]=o};
+  try{const u=URL.createObjectURL(new Blob([`const LEN=${JSON.stringify(LEN)},LOUD=${JSON.stringify(LOUD)},hz=${hz},LOWEST=${LOWEST};${pluck}${partials}${tone}${wave}${choir}onmessage=e=>{const[t,k,m,sr]=e.data,o=t>1?choir(sr,k):t?tone(k,m,sr):wave(k,sr);postMessage([t,k,m,sr,o],[o.buffer])}`],{type:'text/javascript'}));
+    smith=new Worker(u);smith.onmessage=e=>{const[t,k,m,sr,o]=e.data;if(t>1)keepHum(k,o,sr);else if(!t){if(!fxs[k])keep(k,o,sr)}else if(k===kind()&&sr===ctx.sampleRate&&!cache[k+m])cache[k+m]=o};
     smith.onerror=()=>{smith=false;asked.clear();if(ctx)warm();if(humAsked){humAsked='';needHum()}}}
   catch(e){smith=false}
   return smith;
@@ -1822,6 +1823,9 @@ function opts(){
 }
 let autoT=0,autoF=null,waiting=false,paused=false,missed=0,t0=0,doneAt=0,bitten=false;const held={},slot=()=>lvl!==null?'level':C===S?'free':S.book;const BITE=300;
 const auto=(ms,f=next)=>{clearTimeout(autoT);autoF=f;autoT=setTimeout(skip,ms)};
+// going on by hand after a miss over the drone: the walk home stops, and the drone is alone for a moment here as well
+const missedNote=()=>C.steps&&q&&done&&!q.ok&&!waiting&&!(autoF&&autoF.card);
+function breathe(){if(beast)beast.stop();waiting=true;shown={...shown};duck(0);humTo(1);opts();auto(BREATH*.6)}
 function skip(){const f=autoF;clearTimeout(autoT);autoF=null;if(f)f()}
 const word=n=>logo('wL')+'<span style="width:3%"></span>'+[...String(n)].map(d=>logo('d'+d)).join('');
 function clash(){ // the show before a level; a tap skips it
@@ -1869,6 +1873,7 @@ function homeward(){
   const s=q.t.d[0].s,n=q.notes[0],o=n-s,sc=C.minor?MIN:MAJ,up=o+12<=HI&&(s>7||s&&o<LO);
   return(up?[s,...sc.filter(x=>x>s),12]:[s,...sc.filter(x=>x<s).reverse()]).map((x,i,a)=>[[o+x],i*.26,i<a.length-1?.3:.9]);
 }
+const BREATH=1500; // after a miss the drone hums alone this long, so that the next note is not taken for the end of the walk home
 const CAD=[[0,7,12,16,19],[5,9,12,17,21],[7,11,14,19],[0,7,12,16,19]],CADM=[[0,7,12,15,19],[5,8,12,17,20],[7,11,14,19],[0,7,12,15,19]],BEAT=.48;
 // A new key: 1 4 5 1, one explosion for each chord, and the new drone rises under the last one
 function rekey(){
@@ -1884,7 +1889,7 @@ function rekey(){
     blast(cx+s*W*rnd(.18,.4),ky+rnd(-.9,.7)*z,.9+i*.15+t4*.05);if(end){blast(cx-W*.3,FX.box.by+300*z,1.3);if(free)FX.zoom=n;if(n-FX.lum>.42){FX.lum=n;replay($('flash'),'go')}}
     launch(end?64:26,()=>{const a=rnd(0,6.28),v=rnd(300,1500);return[cx,ky-z*.6,Math.cos(a)*v,Math.sin(a)*v,0,rnd(.3,.8),rnd(26,58),0,...FX.col[1]]});
   };
-  hush(false);
+  hush(false);if(!cad)duck(0); // the cadence ends the old key's last note by itself
   if(cad){
     strike(phrase((C.minor?CADM:CAD).map((c,i)=>[[...new Set(c.map(x=>b+x>HI?b+x-12:b+x))],i*BEAT,i<3?BEAT+.03:1.5])));
     const t=ctx.currentTime,g=bus(),o=g.out.gain;g.gain.value=1.5+t4*.22; // the blasts make room at once, so that each chord rings through
@@ -1992,10 +1997,10 @@ function bank(ok){ // keep the score. Gives back the news, if a level opened
 }
 function answer(id,k){
   const t=C.moves?id:T[id],ok=C.moves?id==='right':!!t&&(k==null?active(t).some(x=>fits(t,x)):fits(t,k)),took=Math.max(0,((q.at||performance.now())-t0)/1000),run=C.streak; // no id: time ran out
-  done=true;if(C===S)keepQ(null);doneAt=performance.now();pick=id;const news=bank(ok);clock(t?Math.max(0,limit()-took):0);
+  done=true;q.ok=ok;if(C===S)keepQ(null);doneAt=performance.now();pick=id;const news=bank(ok);clock(t?Math.max(0,limit()-took):0);
   const turn=C.steps&&ok&&C.streak%5===0;soft=easy()||!!C.steps&&!turn;if(line&&(soft||C.steps||C.moves))line.gain.value=drive();
   const jw=FXW[fxw++%FXW.length],slow=C.moves?3:1,perfect=ok&&timed()&&took<slow,e=streak(ok,news);
-  keys(q);impact(ok,perfect,e.up,e.medal,run);duck(soft&&ok?.8:ok?.4:.3);if(turn&&!easy())humTo(.35);if(soft)ok?sfx('hit',0,rnd(.95,1.1),.4):sfx('no',0,1,.6);else if(ok){payout(C.streak,e.up,e.medal);encore(C.streak)}else{sfx('no');sfx('glass',.02);if(run>=5)sfx('down',.06);if(run>=15)sfx('boom',.02)}
+  keys(q);impact(ok,perfect,e.up,e.medal,run);duck(soft&&ok?.8:ok?.4:.3);if(turn&&!easy())humTo(.25);if(soft)ok?sfx('hit',0,rnd(.95,1.1),.4):sfx('no',0,1,.6);else if(ok){payout(C.streak,e.up,e.medal);encore(C.streak)}else{sfx('no');sfx('glass',.02);if(run>=5)sfx('down',.06);if(run>=15)sfx('boom',.02)}
   if(!soft&&ok&&C.streak%5===4&&C.streak<35){sfx('reach',.1);sfx('kyuin',.3,.7);sfx('kyuin',.44,.8)}FX.cut=ok&&!easy()?e.up?3:perfect?2:1:0;if(e.up)FX.fly=now();
   // the announcer speaks only when the bar changes colour: a new flame or medal, or a burning run lost
   if(e.up){const m=lvl===null?-1:at(lvl).indexOf(C.streak);if(say2(m>=0?'m'+m:'t'+tier(),.1)&&S.fx)clearing()}else if(!ok&&run>=5&&!easy())say2('nani',.08);
@@ -2016,7 +2021,7 @@ function answer(id,k){
       else auto(bite?bite.cover+40:1300,f)}
     else if(missed>=3){missed=0;paused=true;keyed=false;drone(null);$('msg').innerHTML+='<br>Paused'}
     else if(C.steps&&!ok){const x=q,p=homeward(),w=bite?bite.end-200:Math.max(380,talking()*1000),[,at,len]=p[p.length-1];if(bite)humTo(.5);
-      setTimeout(()=>{if(q===x&&done&&!$('game').hidden&&!document.hidden){humTo(1);strike(phrase(p))}},w);auto(w+(at+len)*1000+250)}
+      setTimeout(()=>{if(q===x&&done&&!waiting&&!$('game').hidden&&!document.hidden){humTo(1);strike(phrase(p))}},w);auto(w+(at+len)*1000+BREATH)}
     else if(C.moves&&!ok){const x=q,w=bite?bite.end-200:Math.max(700,talking()*1000);setTimeout(()=>{if(q===x&&done&&!$('game').hidden&&!document.hidden)play(x)},w);auto(w+(x.seq.length-1)*GAP*1000+1800)} // once more, with the right numbers
     else auto(ok?Math.max(q.far?3000:850,hold(C.streak),e.up&&S.voice&&vend?(vend-ctx.currentTime)*1000+40:0):bite?bite.end+1150:1900); // a shout may finish; after the bite there is time to read the answer
     if(turn){key=null;keyed=false}
@@ -2028,11 +2033,11 @@ function answer(id,k){
 }
 // a medal run has ended: show what it earned
 function summary(run){
-  const k=rank(run,lvl),nx=after(lvl)>0&&isOpen(after(lvl));paused=true;keyed=false;drone(null);soft=false;if(C.moves)duck(0);sfx('win');sfx('jack',.7);sfx('bell',.75);if(k>1)sfx('boom2',.6);say2('win'+k,.45);if(FX.box)launch(60,()=>[rnd(0,FX.box.W),FX.box.E+20,rnd(-120,120),-rnd(500,1000),rnd(0,.5),rnd(1,1.5),rnd(14,24),1,1,1,1]);
+  const k=rank(run,lvl),nx=after(lvl)>0&&isOpen(after(lvl));paused=true;keyed=false;drone(null);soft=false;if(C.moves||C.steps)duck(0);sfx('win');sfx('jack',.7);sfx('bell',.75);if(k>1)sfx('boom2',.6);say2('win'+k,.45);if(FX.box)launch(60,()=>[rnd(0,FX.box.W),FX.box.E+20,rnd(-120,120),-rnd(500,1000),rnd(0,.5),rnd(1,1.5),rnd(14,24),1,1,1,1]);
   result(`<div class="sum">${medal(k)}<div><h2>${MED[k][0]}, ${run} in a row</h2><p>Best in this level: ${bestOf(lvl)}. ${k<2?`${MED[k+1][0]} is at ${at(lvl)[k+1]}.`:'You have the top medal here.'}</p></div></div><div class="two"><button class="main${nx?' alt':''}" data-r="again">Again</button>${nx?`<button class="main" data-r="next">Level ${LV[lvl].n+1}</button>`:'<button class="main alt" data-r="levels">Levels</button>'}</div>`);
 }
 function choose(id){
-  if(!q||done&&(lvl!==null||performance.now()-doneAt<400))return;if(C.moves)return done?lone(id.slice(1)):put(id.slice(1));const t=T[id];
+  if(!q||waiting||done&&(lvl!==null||performance.now()-doneAt<400))return;if(C.moves)return done?lone(id.slice(1)):put(id.slice(1));const t=T[id];
   if(done&&C.steps){ // the other notes, as near to the one that was asked as they go
     const w=spell(q.pc,T[C.minor?'min':'maj']);let m=q.notes[0]-q.t.d[0].s+t.d[0].s;m+=m>HI?-12:m<LO?12:0;shown={...q,t,notes:[m],names:[w.nm(t.d[0]).t,...q.names.slice(1)],label:t.name};keys(shown);humTo(1);sound(shown);
     say(`<b>${shown.label}</b>${shown.names.join(' ')}${t===q.t?'':`<br>The answer was ${q.label}`}`);return}
@@ -2107,7 +2112,7 @@ function picked(){ // choosing a level hits like a move
 const wipe=()=>{if(calm)return;const w=document.createElement('div');w.id='wipe';document.body.append(w);setTimeout(()=>w.remove(),430)};
 const nextUp=()=>{const mine=(l,i)=>l.book===S.book,n=LV.findIndex((l,i)=>mine(l)&&isOpen(i)&&!won(i));return n<0?LV.findIndex(mine):n};
 // Play first asks: chords, drone or progressions. Each keeps its own list, medals, place in the list and instrument
-function turnTo(b){const s=S.sound;S.book=b;S.sound=S.snd[b];if(ctx&&(s!==S.sound||b==='moves'&&!cache[S.sound+DEEP]))warm()}
+function turnTo(b){const s=kind();S.book=b;S.sound=S.snd[b];if(ctx&&(s!==kind()||b==='moves'&&!cache[kind()+DEEP]))warm()}
 const SEL={};
 function split(){
   $('split').className='';needHum();for(const b of $('split').querySelectorAll('[data-book]')){const x=LV.map((l,i)=>[l,i]).filter(y=>y[0].book===b.dataset.book);b.querySelector('small').textContent=`${x.filter(y=>won(y[1])).length} of ${x.length} levels won`}
@@ -2199,10 +2204,12 @@ $('opts').addEventListener('scroll',more,{passive:true});
 $('home').addEventListener('click',home);
 $('slots').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b||!q)return;if(done){if(lvl===null&&performance.now()-doneAt>400)lone(q.seq[+b.dataset.i],+b.dataset.i);return}if(q.sure!==undefined)return;q.fill[+b.dataset.i]=null;slot1(+b.dataset.i);sfx('back',0,1.3,.7);if(!e.detail)$('opts').firstElementChild.focus()});
 $('invrow').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b&&q&&!done&&pick)answer(pick,+b.dataset.k)});
-$('hear').addEventListener('click',()=>{if(q&&q.sure!==undefined&&!done)return;if(q&&!done){FX.arp=0;sound(q)}else next()});
+$('hear').addEventListener('click',()=>{if(q&&q.sure!==undefined&&!done)return;
+  if(easy()&&missedNote())return breathe(); // practice: Next after a miss
+  if(q&&!done){FX.arp=0;sound(q)}else next()});
 $('keys').addEventListener('click',()=>{if(shown){shown={...shown};sound(shown,true);FX.arp=shown.notes.length*.45}});
 // in a level, tapping the stage after an answer skips the wait
-$('stage').addEventListener('click',()=>{const t=performance.now();if(lvl!==null&&done&&t-doneAt>250||turning&&t-turning>250)skip()});
+$('stage').addEventListener('click',()=>{const t=performance.now();if(lvl!==null&&done&&t-doneAt>250||turning&&t-turning>250)missedNote()&&autoF?breathe():skip()});
 $('result').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;const r=b.dataset.r;
   if(r==='again')begin(lvl,true);else if(r==='next'){sel=after(lvl);sel2n=1;begin(sel)}else{sel=nextUp();up('levels')}});
 // progress as a file, to carry medals to another phone or browser. Loading never lowers a medal

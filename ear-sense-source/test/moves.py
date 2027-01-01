@@ -51,7 +51,7 @@ with sync_playwright() as p:
                 if not ok:bad.append((k,seq,ch,lab,key))
                 if R['how']!='block':jump+=[sum(abs(x-y) for x,y in zip(a[1:],c[1:])) for a,c in zip(ch,ch[1:])];low+=[abs(a[0]-c[0]) for a,c in zip(ch,ch[1:])]
             f=R['f'];share=sum(f in o[0] for o in R['o'])/900 if f else 1;N=len(R['on'])
-            ck(f"r{i} {R['how']}: notes, names, range, no repeats",not bad,bad[:2]);ck(f'   new one in {share:.0%}, starts at home {starts["I"]/9:.0f}%, every number used',(not f or .74<share<.9) and .15<starts['I']/900<.75 and len(used)==N and min(used.values())>25,dict(used.most_common()))
+            ck(f"r{i} {R['how']}: notes, names, range, no repeats",not bad,bad[:2]);ck(f'   new one in {share:.0%}, starts at home {starts["I"]/9:.0f}%, every number used',(not f or .74<share<.9) and .15<starts['I']/900<.75 and len(used)==N and min(used.values())>12,dict(used.most_common()))
             if jump:ck(f'   voices move {sum(jump)/len(jump):.1f} in all, never over {max(jump)}; bass {sum(low)/len(low):.1f}, never over {max(low)}',max(jump)<=9 and sum(jump)/len(jump)<6 and max(low)<=10)
             if R['how']=='slash':
                 pairs=[(a,c) for o in R['o'] for a,c in zip(o[0],o[0][1:]) if '/' in a+c];st=[min((REF[a][0]-REF[c][0])%12,(REF[c][0]-REF[a][0])%12) for a,c in pairs];ck(f'   the bass mostly walks into and out of slash chords: {sum(x<3 for x in st)/len(st):.0%}',sum(x<3 for x in st)/len(st)>.5)

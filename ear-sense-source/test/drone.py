@@ -1,5 +1,5 @@
 """Checks for the drone: the choice after Play, notes against the key, key changes, the cadence, and that nothing piles up over a long run.
-python drone.py [part ...]   parts: split theory keys wrong away options save repeat reset long sound layout"""
+python drone.py [part ...]   parts: split theory keys wrong breath ends away options save repeat reset long sound layout"""
 import sys
 from shot import levels,load,serve,ROOT,TMP
 from drone_spy import SPY,HIDE
@@ -8,7 +8,7 @@ sys.stdout.reconfigure(encoding='utf-8');PART=sys.argv[1:];on=lambda n:not PART 
 def ck(n,ok,x=''):print('ok  ' if ok else 'FAIL',n,x,flush=True)
 RIGHT="()=>document.querySelector(`[data-o=\"${X.q().t.id}\"]`).click()"
 WRONG="()=>{const t=X.q().t.id;[...document.querySelectorAll('[data-o]')].find(b=>b.dataset.o!==t).click()}"
-src=load().replace('window.X={','window.X={fxs,key:()=>key,hum:()=>hum,ready:()=>!!humB,setKey:k=>{key=k},step,homeward,setQ:x=>{q=x},setC:c=>{C=c},hz,choir,tune:()=>tune,isOpen,held:()=>held,cur:()=>cur,line:()=>line,')
+src=load().replace('window.X={','window.X={fxs,key:()=>key,hum:()=>hum,ready:()=>!!humB,setKey:k=>{key=k},step,homeward,setQ:x=>{q=x},setC:c=>{C=c},hz,choir,tune:()=>tune,isOpen,held:()=>held,cur:()=>cur,line:()=>line,cache,tone,turnTo,')
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--disable-gpu','--disable-3d-apis','--autoplay-policy=no-user-gesture-required']);E=[]
     def page(w=390,h=760,save=None,url='http://x.test/',init='',late=False):
@@ -49,12 +49,12 @@ with sync_playwright() as p:
         ck('levels grow by small steps, own ids',g.evaluate("(()=>{const i=X.LV.map(l=>l.id);return new Set(i).size===107&&X.LV.filter(l=>l.steps).every((l,i)=>l.id==='n'+(i+1)&&l.n===i+1)})()"))
         # the drone really sounds the key: its strongest low tone, at the speed it is played
         import numpy as np
-        o=np.array(g.evaluate("Array.from(X.choir(8000).subarray(0,96000))"));S=abs(np.fft.rfft(o));f=np.fft.rfftfreq(96000,1/8000);pk=sorted(f[np.argsort(-S)[:6]]);root=440*2**((47-69)/12);ck('drone recording is a root with fifth and octaves',all(min(abs(12*np.log2(x/root)-t) for t in(0,7,12,19,24,28,31))<.1 for x in pk),[round(12*np.log2(x/root),2) for x in pk])
+        o=np.array(g.evaluate("Array.from(X.choir(8000).subarray(0,96000))"));S=abs(np.fft.rfft(o));f=np.fft.rfftfreq(96000,1/8000);pk=sorted(f[np.argsort(-S)[:6]]);root=440*2**((38-69)/12);ck('drone recording is a root with fifth and octaves',all(min(abs(12*np.log2(x/root)-t) for t in(0,7,12,19,24,28,31))<.1 for x in pk),[round(12*np.log2(x/root),2) for x in pk])
     if on('keys'): # one key for five right answers, then the cadence and another key
         g=page(init="");start(g);g.evaluate('X.go("mode")');g.wait_for_function('X.ready()',timeout=9000);g.evaluate('LOG.length=0');play(g,'n6');K=[];W=[];Q=[]
         ck('the first key gets its cadence',g.evaluate("LOG.filter(s=>s.len>2.9&&s.len<3&&!s.loop).length")==1 and g.evaluate(hums)==1)
         for n in range(16):
-            asks(g);K.append(g.evaluate('X.key()'));h=g.evaluate('X.hum().k');assert h==K[-1];m=g.evaluate("[X.hum().s.playbackRate.value,X.hum().at<=X.hum().g.context.currentTime]");rate=2**((42+(K[-1]-6)%12-47)/12);assert abs(m[0]-rate)<1e-4 and m[1],(m,rate)
+            asks(g);K.append(g.evaluate('X.key()'));h=g.evaluate('X.hum().k');assert h==K[-1];m=g.evaluate("[X.hum().s.playbackRate.value,X.hum().at<=X.hum().g.context.currentTime]");rate=2**(((K[-1]+3)%12-5)/12);assert abs(m[0]-rate)<1e-4 and m[1],(m,rate)
             g.evaluate('LOG.length=0');W.append(round(g.evaluate("async()=>{const c=X.q(),t=performance.now();document.querySelector(`[data-o=\"${c.t.id}\"]`).click();await new Promise(r=>setTimeout(r,300));window.N=LOG.filter(s=>!s.loop).length;while(X.q()===c||!X.q())await new Promise(r=>setTimeout(r,8));return performance.now()-t}")));Q.append(g.evaluate('N'))
         ck('a key lasts five right answers',all((K[i]==K[i-1])==(i%5!=0) for i in range(1,16)),K);ck('quick inside a key',all(800<w<1000 for i,w in enumerate(W) if i%5!=4),W);ck('the change takes 3 to 5.5 s',all(3000<w<5500 for i,w in enumerate(W) if i%5==4),W[4::5])
         ck('one small sound per answer inside a key, a storm at the change',all(q==1 for i,q in enumerate(Q) if i%5!=4) and all(q>10 for q in Q[4::5]),Q);ck('one drone',g.evaluate(hums)==1)
@@ -69,6 +69,22 @@ with sync_playwright() as p:
         g.click('#back');g.wait_for_timeout(700);ck('leaving ends the drone and every sound',g.evaluate('[...SRC].filter(s=>s.loop).length')==0,where(g))
         g.evaluate(f'X.begin({L(g,"n6")},true)');g.wait_for_function("document.querySelector('.deg')");g.evaluate("()=>{const l=X.line();document.querySelector('#back').click();window.LATE=-1;setTimeout(()=>{LATE=l.out.gain.value>.02||X.line()===l?1:0},250)}");g.wait_for_timeout(2500);ck('and no blast comes after leaving',g.evaluate('LATE')==0,g.evaluate('LATE'));ck('leaving during the cadence: no drone, no picture',g.evaluate(hums)==0 and g.evaluate("!X.hum()&&!document.querySelector('.deg')"))
         play(g,'n1');g.evaluate('X.begin(0,true)');asks(g);g.wait_for_timeout(600);ck('chords have no drone',g.evaluate(hums)==0 and g.evaluate("X.LV[0].id==='a1'&&!X.C().steps"))
+    if on('breath'): # after a miss the drone is alone before the next note, by itself or by hand, and notes ring for long
+        g=page();start(g);play(g,'n6');g.wait_for_timeout(400);ck('a note over the drone rings over 4 s',g.evaluate("Math.max(...LOG.filter(s=>!s.loop).slice(-1).map(s=>s.len))")>4,g.evaluate("LOG.slice(-1)[0].len"));ck('long notes only, none of the other kind',g.evaluate("Object.keys(X.cache).every(k=>k.startsWith('piano+'))"))
+        gap="()=>{const L=LOG.filter(s=>!s.loop),n=L[L.length-1],w=L[L.length-2];return[+(w.at+w.len-.1-(n.at-.1)).toFixed(2),+(n.at-w.at-w.len).toFixed(2),+w.len.toFixed(2),+n.len.toFixed(2)]}"
+        for n in range(3):
+            asks(g);g.evaluate("LOG.length=0");g.evaluate(WRONG);g.wait_for_timeout(200);asks(g);g.wait_for_timeout(30);r=g.evaluate(gap);ck('walk home, then the drone alone for 1.2 to 1.8 s, then the note',1.2<r[1]<1.8 and r[3]>4 and g.evaluate('X.hum().g.gain.value')>.15,r)
+        g.evaluate(WRONG);g.wait_for_timeout(900);g.evaluate("window.T=performance.now();LOG.length=0");g.click('#stage',position={'x':8,'y':8});asks(g);r=g.evaluate("[performance.now()-T,LOG.filter(s=>!s.loop).length]");ck('a tap shortens it, to a pause of 0.9 s',800<r[0]<1150 and r[1]==1,r)
+        g.evaluate(WRONG);g.wait_for_timeout(300);g.click('#stage',position={'x':8,'y':8});g.wait_for_timeout(120);g.click('#stage',position={'x':8,'y':8});g.wait_for_timeout(60);ck('two taps go straight on',g.evaluate('X.q()&&!X.done()'));g.wait_for_timeout(700);ck('and no walk comes over it',g.evaluate("LOG.filter(s=>!s.loop&&s.len<4&&s.len>.85).length")==0)
+        g.evaluate("window.T=performance.now()");g.evaluate(RIGHT);g.wait_for_timeout(20);asks(g);r=g.evaluate('performance.now()-T');ck('after a right answer it is as quick as ever',800<r<1000,r)
+        for _ in range(3):g.wait_for_function('X.q()&&X.done()',timeout=9000);g.wait_for_timeout(100);g.wait_for_function("X.q()&&!X.done()||document.querySelector('#msg').textContent.includes('Paused')",timeout=9000)
+        g.click('#stage',position={'x':8,'y':8});g.wait_for_timeout(1300);ck('paused stays paused when the screen is tapped',g.evaluate('X.done()') and 'Paused' in g.inner_text('#msg'))
+        g.evaluate("X.S.book='chords';X.begin(0,true)");asks(g);g.wait_for_timeout(200);ck('chords keep their own length',2.9<g.evaluate("LOG.slice(-1)[0].len")<3.1,g.evaluate("LOG.slice(-1)[0].len"))
+    if on('ends'): # nothing of the old key's note over the new key or under the card, and long notes of every instrument outlast the short ones
+        for snd in('organ','piano'):
+            g=page();start(g);g.evaluate("s=>{X.turnTo('drone');X.S.cad=false;X.S.sound=X.S.snd.drone=s}",snd);play(g,'n4');g.wait_for_timeout(300);g.evaluate('X.C().streak=4');k=g.evaluate('X.key()');g.evaluate(RIGHT);g.wait_for_function('k=>X.key()!==null&&X.key()!==k&&X.hum()&&X.hum().k===X.key()',arg=k,timeout=9000);g.wait_for_timeout(130);ck(f'{snd}: no cadence, the old note makes way for the new key',g.evaluate('X.cur().g.gain.value')<.01 and not g.evaluate('!!X.q()'),g.evaluate('X.cur().g.gain.value'))
+            asks(g);g.wait_for_timeout(200);ck('  and the next note sounds in full',g.evaluate('X.cur().g.gain.value')>.99);g.evaluate('X.C().streak=22');g.evaluate(WRONG);g.wait_for_selector('#result:not([hidden])',timeout=9000);g.wait_for_timeout(130);ck('  the missed note ends with the drone at the card',g.evaluate('X.cur().g.gain.value')<.01 and g.evaluate('!X.hum()'),g.evaluate('X.cur().g.gain.value'))
+        r=g.evaluate("""()=>{const sr=12000,at=(k,m,t)=>{let e=0;for(let q=0;q<16;q++){const y=X.tone(k,m,sr),f=x=>{let s=1e-9;for(let i=x*sr|0,j=0;j<1200;j++)s+=(y[i+j]||0)**2;return Math.log10(s)};e+=(f(t)-f(.05))*10/16}return e};return['piano','guitar'].map(k=>[48,53,58,63,68,73].map(m=>+(at(k+'+',m,1.5)-at(k,m,1.5)).toFixed(1)))}""");ck('low or high, a long note is louder after 1.5 s than a short one (dB)',all(sum(x)/3>1.2 for a in r for x in(a[:3],a[3:])),r)
     if on('away'):
         g=page();start(g);play(g,'n9');q=g.evaluate("X.q().t.id+' '+X.q().notes+' '+X.key()");g.evaluate(HIDE,True);g.wait_for_timeout(200);g.evaluate(HIDE,False);g.wait_for_timeout(700);ck('back from another app: silent, the note waits',g.evaluate(hums)==0 and 'The same note is waiting' in g.inner_text('#msg'))
         g.click('#hear');asks(g);ck('same note, same key, drone back',q==g.evaluate("X.q().t.id+' '+X.q().notes+' '+X.key()") and g.evaluate(hums)==1,q)
