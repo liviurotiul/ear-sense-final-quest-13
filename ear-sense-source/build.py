@@ -21,6 +21,7 @@ page=rd('page.html');app=rd('app.js')
 def put(s,a,b):
     assert s.count(a)==1,(a,s.count(a));return s.replace(a,b)
 for a,b in {'<!--@ARENA-->':arena(),'<!--@LOGOS-->':logos+EYES+'</svg>','<!--@DHEAD-->':'<template id="dhead">'+HEAD+'</template>','/*@FONTS9*/':'/* nine chapter typefaces (all SIL Open Font License), only the characters used */\n'+css(),'@JPFONT@':base64.b64encode(open(TMP+'jp.woff2','rb').read()).decode(),'@EDFONT@':base64.b64encode(open(TMP+'ed.woff2','rb').read()).decode(),'/*@CHAPTERS*/':chap}.items():page=put(page,a,b)
+for k in ('chords','drone','moves'):page=put(page,f'@SLICE_{k.upper()}@','data:image/webp;base64,'+base64.b64encode(open(f'slices/{k}.webp','rb').read()).decode())
 if '<!--@TITLE-->' in page:
     try:from title import title_html,title_css
     except ImportError:title_html=lambda:'<div id="logo" style="font:var(--pop);font-size:60px;text-align:center;height:320px">EAR SENSE FINAL QUEST 13</div>';title_css=lambda:''
